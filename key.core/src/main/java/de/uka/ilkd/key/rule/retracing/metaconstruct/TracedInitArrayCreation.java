@@ -16,7 +16,7 @@ import de.uka.ilkd.key.logic.ProgramElementName;
 import de.uka.ilkd.key.logic.VariableNamer;
 import de.uka.ilkd.key.logic.op.ProgramVariable;
 import de.uka.ilkd.key.proof.Goal;
-import de.uka.ilkd.key.proof.retracing.TracingState;
+import de.uka.ilkd.key.proof.retracing.RetracingState;
 import de.uka.ilkd.key.rule.metaconstruct.InitArrayCreation;
 import de.uka.ilkd.key.util.Debug;
 import org.key_project.logic.op.sv.SchemaVariable;
@@ -60,8 +60,8 @@ public class TracedInitArrayCreation extends InitArrayCreation {
 
         if (dimensions.length > 1) {
             VariableNamer varNamer = goal.proof().getServices().getVariableNamer();
-            TracingState tracingState = goal.getTracingState();
-            int currentDimension = tracingState.getCurrentDimension(dimensions.length);
+            RetracingState retracingState = goal.getRetracingState();
+            int currentDimension = retracingState.getCurrentDimension(dimensions.length);
 
             Expression[] baseDim = new Expression[dimensions.length - 1];
             System.arraycopy(dimensions, 1, baseDim, 0, dimensions.length - 1);

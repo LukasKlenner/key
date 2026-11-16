@@ -17,13 +17,15 @@ import de.uka.ilkd.key.pp.LogicPrinter;
 import de.uka.ilkd.key.pp.NotationInfo;
 import de.uka.ilkd.key.proof.proofevent.NodeChangeJournal;
 import de.uka.ilkd.key.proof.proofevent.RuleAppInfo;
-import de.uka.ilkd.key.proof.retracing.TracingState;
+import de.uka.ilkd.key.proof.retracing.RetracingState;
 import de.uka.ilkd.key.rule.AbstractExternalSolverRuleApp;
 import de.uka.ilkd.key.rule.IBuiltInRuleApp;
 import de.uka.ilkd.key.rule.NoPosTacletApp;
 import de.uka.ilkd.key.rule.TacletApp;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 import de.uka.ilkd.key.rule.merge.MergeRule;
+import de.uka.ilkd.key.rule.retracing.RetracingTaclet;
+import de.uka.ilkd.key.rule.retracing.TraceSplitRule;
 import de.uka.ilkd.key.strategy.QueueRuleApplicationManager;
 import de.uka.ilkd.key.strategy.Strategy;
 import de.uka.ilkd.key.util.properties.MapProperties;
@@ -573,13 +575,13 @@ public final class Goal implements ProofGoal<Goal> {
         final Node parent = node; // has to be stored because the node
         // of this goal will be replaced
 
-        TracingState tracingState = parent.getTracingState();
-        if (tracingState != null) {
-            tracingState = tracingState.updateTraceForApplication(node.getAppliedRuleApp());
+        RetracingState retracingState = null;
+        if (parent.hasRetracingState()) {
+            retracingState = parent.getRetracingState().updateTraceForApplication(node.getAppliedRuleApp());
         }
 
         if (n == 1) {
-            Node newNode = new Node(parent.proof(), parent.sequent(), parent, tracingState);
+            Node newNode = new Node(parent.proof(), parent.sequent(), parent, retracingState);
 
             parent.add(newNode);
             this.setNode(newNode);
@@ -590,7 +592,7 @@ public final class Goal implements ProofGoal<Goal> {
 
             for (int i = 0; i < n; i++) {
                 // create new node and add to tree
-                newNode[i] = new Node(parent.proof(), parent.sequent(), parent, tracingState);
+                newNode[i] = new Node(parent.proof(), parent.sequent(), parent, retracingState);
             }
 
             parent.addAll(newNode);
@@ -776,7 +778,33 @@ public final class Goal implements ProofGoal<Goal> {
         adaptNamespacesNewGoals(goalList);
         final RuleAppInfo ruleAppInfo = pending.journal.getRuleAppInfo(pending.ruleApp);
         proof.fireRuleApplied(new ProofEvent(proof, ruleAppInfo, goalList));
+
+        if (pending.ruleApp instanceof TacletApp tacletApp
+                && tacletApp.taclet() instanceof RetracingTaclet) {
+            return splitTracesIfNecessary(goalList);
+        }
         return goalList;
+    }
+
+    /**
+     * Applies the {@link TraceSplitRule} to every open goal whose traces diverge within the lookahead, so that the
+     * next retracing rule sees a single trace.
+     *
+     * @param goals the goals to check
+     * @return the goals that replace the given ones
+     */
+    public static ImmutableList<Goal> splitTracesIfNecessary(ImmutableList<Goal> goals) {
+        ImmutableList<Goal> result = ImmutableList.nil();
+        for (Goal goal : goals) {
+            if (!goal.node().isClosed() && TraceSplitRule.INSTANCE.isApplicable(goal, null)) {
+                ImmutableList<Goal> splitGoals = goal.apply(
+                    TraceSplitRule.INSTANCE.createApp(null, goal.proof().getServices()));
+                result = result.prepend(splitGoals.reverse());
+            } else {
+                result = result.prepend(goal);
+            }
+        }
+        return result.reverse();
     }
 
     public Services getOverlayServices() {
@@ -885,8 +913,8 @@ public final class Goal implements ProofGoal<Goal> {
         return allApps;
     }
 
-    public TracingState getTracingState() {
-        return node().getTracingState();
+    public RetracingState getRetracingState() {
+        return node().getRetracingState();
     }
 
 }

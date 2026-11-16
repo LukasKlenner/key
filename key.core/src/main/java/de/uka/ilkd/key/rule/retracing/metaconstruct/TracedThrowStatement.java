@@ -12,7 +12,7 @@ import de.uka.ilkd.key.java.ast.expression.Expression;
 import de.uka.ilkd.key.java.ast.statement.Catch;
 import de.uka.ilkd.key.logic.op.ProgramSV;
 import de.uka.ilkd.key.proof.Goal;
-import de.uka.ilkd.key.proof.retracing.TracingState;
+import de.uka.ilkd.key.proof.retracing.RetracingState;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 import de.uka.ilkd.key.rule.metaconstruct.ProgramTransformer;
 import org.key_project.logic.Name;
@@ -44,11 +44,11 @@ public class TracedThrowStatement extends ProgramTransformer {
     public ProgramElement[] transform(ProgramElement pe, Goal goal, SVInstantiations svInst) {
         Expression throwExpr = (Expression) pe;
 
-        TracingState tracingState = goal.getTracingState();
+        RetracingState retracingState = goal.getRetracingState();
 
         // get the last consumed catch index from the tracing state
-        long catchIndex = tracingState.getLastConsumedCatchIndex();
-        long currentCatchCount = tracingState.getCurrentCatchCount();
+        long catchIndex = retracingState.getLastConsumedCatchIndex();
+        long currentCatchCount = retracingState.getCurrentCatchCount();
 
         ImmutableArray<ProgramElement> catchListInst = svInst.getInstantiation(catchListVar);
         int localCatchCount = catchListInst.size();

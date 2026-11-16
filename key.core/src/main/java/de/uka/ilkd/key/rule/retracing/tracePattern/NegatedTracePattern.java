@@ -24,4 +24,9 @@ public class NegatedTracePattern implements TracePattern {
     public AdvanceTraceInformation getDefaultAdvanceTraceInformation() {
         return new NoAdvanceTraceInformation();
     }
+
+    @Override
+    public int getLookahead() {
+        return pattern.getLookahead();
+    }
 }

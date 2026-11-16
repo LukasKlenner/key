@@ -94,4 +94,9 @@ public class BasicTracePattern implements TracePattern {
     public AdvanceTraceInformation getDefaultAdvanceTraceInformation() {
         return new BasicAdvanceTraceInformation(length);
     }
+
+    @Override
+    public int getLookahead() {
+        return length;
+    }
 }

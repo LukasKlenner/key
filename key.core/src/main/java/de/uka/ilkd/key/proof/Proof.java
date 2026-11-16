@@ -253,6 +253,10 @@ public class Proof implements ProofObject<Goal>, Named {
         openGoals = openGoals.prepend(firstGoal);
         setRoot(rootNode);
 
+        if (rootNode.hasRetracingState()) {
+            Goal.splitTracesIfNecessary(ImmutableList.of(firstGoal));
+        }
+
         if (closed()) {
             fireProofClosed();
         }

@@ -29,10 +29,9 @@ import de.uka.ilkd.key.logic.op.ProgramVariable;
 import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.proof.retracing.FunctionDatabase;
 import de.uka.ilkd.key.proof.retracing.TraceElement;
-import de.uka.ilkd.key.proof.retracing.TracingState;
+import de.uka.ilkd.key.proof.retracing.RetracingState;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 import de.uka.ilkd.key.rule.metaconstruct.ProgramTransformer;
-import de.uka.ilkd.key.rule.metaconstruct.ServiceOnlyProgramTransformer;
 import de.uka.ilkd.key.util.Debug;
 import org.jspecify.annotations.Nullable;
 import org.key_project.logic.Name;
@@ -42,7 +41,7 @@ import org.key_project.util.collection.ImmutableArray;
 
 /**
  * Metaconstruct that resolves a method call using the recorded execution trace.
- * For traced methods (virtual dispatch), reads the Call(functionId) from the {@link TracingState}
+ * For traced methods (virtual dispatch), reads the Call(functionId) from the {@link RetracingState}
  * and resolves the concrete method via if {@link FunctionDatabase}.
  * For untraced methods (static, private, $-prefixed), delegates to the standard
  * MethodCall logic.
@@ -129,9 +128,9 @@ public final class TracedMethodCall extends ProgramTransformer {
             return null;
         }
 
-        TracingState tracingState = goal.getTracingState();
-        TraceElement.Call callElement = tracingState.findConsumedTraceElement(TraceElement.Call.class);
-        FunctionDatabase functionDatabase = tracingState.getFunctionDatabase();
+        RetracingState retracingState = goal.getRetracingState();
+        TraceElement.Call callElement = retracingState.findConsumedTraceElement(TraceElement.Call.class);
+        FunctionDatabase functionDatabase = retracingState.getFunctionDatabase();
 
         return functionDatabase.getProgramMethodById(callElement.functionID(), goal.proof().getServices(), executionContext, methodReference);
     }

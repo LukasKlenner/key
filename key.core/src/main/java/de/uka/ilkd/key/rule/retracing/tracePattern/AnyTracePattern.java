@@ -18,4 +18,9 @@ class AnyTracePattern implements TracePattern {
     public AdvanceTraceInformation getDefaultAdvanceTraceInformation() {
         return new NoAdvanceTraceInformation();
     }
+
+    @Override
+    public int getLookahead() {
+        return 0;
+    }
 }

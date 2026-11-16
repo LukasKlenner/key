@@ -13,4 +13,9 @@ public interface TracePattern {
     boolean matches(ImmutableList<TraceElement> elements);
 
     AdvanceTraceInformation getDefaultAdvanceTraceInformation();
+
+    /**
+     * Returns the number of trace elements that have to be inspected to decide whether this pattern matches.
+     */
+    int getLookahead();
 }

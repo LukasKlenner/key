@@ -19,7 +19,7 @@ import de.uka.ilkd.key.proof.io.consistency.FileRepo;
 import de.uka.ilkd.key.proof.mgt.RuleJustification;
 import de.uka.ilkd.key.proof.mgt.RuleJustificationByAddRules;
 import de.uka.ilkd.key.proof.mgt.RuleJustificationInfo;
-import de.uka.ilkd.key.proof.retracing.TracingState;
+import de.uka.ilkd.key.proof.retracing.RetracingState;
 import de.uka.ilkd.key.rule.*;
 import de.uka.ilkd.key.rule.tacletbuilder.TacletBuilder;
 import de.uka.ilkd.key.settings.Configuration;
@@ -94,7 +94,7 @@ public class InitConfig {
 
     private KeyAst.@Nullable Declarations header;
 
-    private TracingState tracingState;
+    private RetracingState retracingState;
 
 
     // -------------------------------------------------------------------------
@@ -467,7 +467,7 @@ public class InitConfig {
         ic.justifInfo = justifInfo.copy();
         ic.fileRepo = fileRepo; // TODO: copy instead? delete via dispose method?
         ic.defaultsComputed = defaultsComputed;
-        ic.tracingState = tracingState;
+        ic.retracingState = retracingState;
         return ic;
     }
 
@@ -545,11 +545,11 @@ public class InitConfig {
         }).toList();
     }
 
-    public TracingState getTracingState() {
-        return tracingState;
+    public RetracingState getTracingState() {
+        return retracingState;
     }
 
-    public void setTracingState(TracingState tracingState) {
-        this.tracingState = tracingState;
+    public void setTracingState(RetracingState retracingState) {
+        this.retracingState = retracingState;
     }
 }

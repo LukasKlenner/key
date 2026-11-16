@@ -19,7 +19,7 @@ import de.uka.ilkd.key.logic.RenamingTable;
 import de.uka.ilkd.key.logic.op.IProgramVariable;
 import de.uka.ilkd.key.proof.calculus.JavaDLSequentKit;
 import de.uka.ilkd.key.proof.reference.ClosedBy;
-import de.uka.ilkd.key.proof.retracing.TracingState;
+import de.uka.ilkd.key.proof.retracing.RetracingState;
 import de.uka.ilkd.key.rule.NoPosTacletApp;
 import de.uka.ilkd.key.rule.merge.MergeRule;
 
@@ -128,7 +128,7 @@ public class Node implements Iterable<Node> {
     /**
      * Iff the retracing taclet option is enabled, this field holds the current tracing state of the node.
      */
-    private @Nullable TracingState tracingState;
+    private @Nullable RetracingState retracingState;
 
     /**
      * creates an empty node that is root and leaf.
@@ -150,10 +150,10 @@ public class Node implements Iterable<Node> {
     /**
      * creates a node with the given contents, associated proof and tracing state
      */
-    public Node(Proof proof, Sequent seq, TracingState tracingState) {
+    public Node(Proof proof, Sequent seq, RetracingState retracingState) {
         this(proof);
         this.seq = seq;
-        this.tracingState = tracingState;
+        this.retracingState = retracingState;
     }
 
     /**
@@ -171,9 +171,9 @@ public class Node implements Iterable<Node> {
      * creates a node with the given contents, the given collection of children (all elements must
      * be of class Node), the given parent node, and the given tracing state.
      */
-    public Node(Proof proof, Sequent seq, Node parent, @Nullable TracingState tracingState) {
+    public Node(Proof proof, Sequent seq, Node parent, @Nullable RetracingState retracingState) {
         this(proof, seq, parent);
-        this.tracingState = tracingState;
+        this.retracingState = retracingState;
     }
 
     /**
@@ -858,8 +858,19 @@ public class Node implements Iterable<Node> {
         return children.stream();
     }
 
-    public TracingState getTracingState() {
-        assert tracingState != null : "Node must be attached to a retracing proof to get the tracing state.";
-        return tracingState;
+    public RetracingState getRetracingState() {
+        assert retracingState != null : "Node must be attached to a retracing proof to get the retracing state.";
+        return retracingState;
+    }
+
+    /**
+     * Returns true iff this node belongs to a retracing proof, i.e. it has a tracing state.
+     */
+    public boolean hasRetracingState() {
+        return retracingState != null;
+    }
+
+    public void setRetracingState(RetracingState retracingState) {
+        this.retracingState = retracingState;
     }
 }

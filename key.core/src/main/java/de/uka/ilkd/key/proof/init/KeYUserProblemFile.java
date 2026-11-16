@@ -20,7 +20,10 @@ import de.uka.ilkd.key.proof.io.consistency.FileRepo;
 import de.uka.ilkd.key.proof.retracing.FunctionDatabase;
 import de.uka.ilkd.key.proof.retracing.FunctionDatabaseParser;
 import de.uka.ilkd.key.proof.retracing.TraceFileParser;
-import de.uka.ilkd.key.proof.retracing.TracingState;
+import de.uka.ilkd.key.proof.retracing.RetracingState;
+import de.uka.ilkd.key.proof.retracing.TraceTree;
+import de.uka.ilkd.key.rule.Taclet;
+import de.uka.ilkd.key.rule.retracing.RetracingTaclet;
 import de.uka.ilkd.key.settings.Configuration;
 import de.uka.ilkd.key.settings.ProofSettings;
 import de.uka.ilkd.key.speclang.PositionedString;
@@ -145,11 +148,26 @@ public final class KeYUserProblemFile extends KeYFile implements ProofOblInput {
             var traceElements = TraceFileParser.parse(traceFilePath);
             var functionMap = FunctionDatabaseParser.parse(funcDBPath);
             var functionDatabase = new FunctionDatabase(functionMap);
-            var tracingState = new TracingState(traceElements, functionDatabase);
+            var tracingState =
+                new RetracingState(TraceTree.of(traceElements), computeRetracingLookahead(), functionDatabase);
             initConfig.setTracingState(tracingState);
         } catch (IOException e) {
             throw new ProofInputException("Failed to load trace files", e);
         }
+    }
+
+    /**
+     * Returns the maximum number of trace elements any retracing taclet inspects or consumes.
+     */
+    private int computeRetracingLookahead() {
+        int lookahead = 0;
+        for (Taclet taclet : initConfig.getTaclets()) {
+            if (taclet instanceof RetracingTaclet retracingTaclet) {
+                lookahead = Math.max(lookahead, retracingTaclet.getTracePattern().getLookahead());
+                lookahead = Math.max(lookahead, retracingTaclet.getAdvanceTraceInformation().getTraceElementsConsumed());
+            }
+        }
+        return lookahead;
     }
 
     @Override

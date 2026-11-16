@@ -49,7 +49,7 @@ public class TracedSwitchStatement extends ProgramTransformer {
         final var changeBreakResult = changeBreaks(sw, newBreak, true);
         sw = (Switch) changeBreakResult.result;
 
-        StatementBlock result = collectStatements(sw, goal.getTracingState().getCurrentSwitchCaseIndex());
+        StatementBlock result = collectStatements(sw, goal.getRetracingState().getCurrentSwitchCaseIndex());
 
         if (changeBreakResult.noNewBreak) {
             return new ProgramElement[] { result };

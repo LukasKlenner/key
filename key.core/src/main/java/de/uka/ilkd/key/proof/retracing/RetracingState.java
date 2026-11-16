@@ -11,9 +11,18 @@ import org.key_project.prover.rules.RuleApp;
 import org.key_project.util.collection.ImmutableList;
 
 @NullMarked
-public class TracingState {
+public class RetracingState {
 
-    private final ImmutableList<TraceElement> traceElements;
+    /**
+     * The remaining traces. Invariant (established by splitting the proof, see {@link #splitTraces()}): the traces do
+     * not diverge within the next {@link #lookahead} elements.
+     */
+    private final TraceTree traces;
+
+    /**
+     * The maximum number of trace elements any retracing rule inspects or consumes.
+     */
+    private final int lookahead;
 
     private final FunctionDatabase functionDatabase;
 
@@ -44,8 +53,9 @@ public class TracingState {
      */
     private final ImmutableList<TraceElement> traceElementsForCurrentRuleApp;
 
-    public TracingState(
-            ImmutableList<TraceElement> traceElements,
+    public RetracingState(
+            TraceTree traces,
+            int lookahead,
             FunctionDatabase functionDatabase,
             long currentCatchCount,
             long lastConsumedCatchIndex,
@@ -53,7 +63,8 @@ public class TracingState {
             boolean checkingArrayDimensions,
             ImmutableList<TraceElement> traceElementsForCurrentRuleApp
     ) {
-        this.traceElements = traceElements;
+        this.traces = traces;
+        this.lookahead = lookahead;
         this.functionDatabase = functionDatabase;
         this.currentCatchCount = currentCatchCount;
         this.lastConsumedCatchIndex = lastConsumedCatchIndex;
@@ -63,10 +74,10 @@ public class TracingState {
     }
 
     /**
-     * Creates a new initial TracingState with the given trace elements and function database.
+     * Creates a new initial RetracingState with the given traces, lookahead and function database.
      */
-    public TracingState(ImmutableList<TraceElement> traceElements, FunctionDatabase functionDatabase) {
-        this(traceElements, functionDatabase, 0, -1, ImmutableList.of(), false, ImmutableList.of());
+    public RetracingState(TraceTree traces, int lookahead, FunctionDatabase functionDatabase) {
+        this(traces, lookahead, functionDatabase, 0, -1, ImmutableList.of(), false, ImmutableList.of());
     }
 
     /**
@@ -107,7 +118,7 @@ public class TracingState {
      * Given the application of a rule, this method creates and returns a new TracingState, that reflects the updated
      * state after the rule has been applied.
      */
-    public TracingState updateTraceForApplication(RuleApp ruleApp) {
+    public RetracingState updateTraceForApplication(RuleApp ruleApp) {
         if (!(ruleApp instanceof TacletApp tacletApp) || !(tacletApp.taclet() instanceof RetracingTaclet retracingTaclet)) {
             return this;
         }
@@ -121,8 +132,8 @@ public class TracingState {
 
         int traceElementsCount = advanceTraceInformation.getTraceElementsConsumed();
 
-        ImmutableList<TraceElement> consumedTraceElements = traceElements.take(traceElementsCount);
-        ImmutableList<TraceElement> remainingTraceElements = traceElements.skip(traceElementsCount);
+        ImmutableList<TraceElement> consumedTraceElements = traces.take(traceElementsCount);
+        TraceTree remainingTraces = traces.skip(traceElementsCount);
 
         long newCatchCount = currentCatchCount;
         if (advanceTraceInformation instanceof AdvanceCatchTraceInformation(
@@ -153,8 +164,9 @@ public class TracingState {
             }
         }
 
-        return new TracingState(
-                remainingTraceElements,
+        return new RetracingState(
+                remainingTraces,
+                lookahead,
                 functionDatabase,
                 newCatchCount,
                 updatedLastConsumedCatchIndex,
@@ -162,6 +174,39 @@ public class TracingState {
                 updatedCheckingArrayDimensions,
                 consumedTraceElements
         );
+    }
+
+    /**
+     * Returns true iff the traces diverge within the lookahead, i.e. the proof has to be split before the next
+     * retracing rule can be applied.
+     */
+    public boolean needsTraceSplit() {
+        return traces.branchesWithin(lookahead);
+    }
+
+    /**
+     * Splits this state into one state per distinct trace prefix of length {@link #lookahead}. None of the resulting
+     * states needs a further split. Returns a list containing only this state if no split is needed.
+     */
+    public ImmutableList<RetracingState> splitTraces() {
+        ImmutableList<TraceTree> splitTraces = traces.split(lookahead);
+        if (splitTraces.size() == 1) {
+            return ImmutableList.of(this);
+        }
+        ImmutableList<RetracingState> result = ImmutableList.nil();
+        for (TraceTree tree : splitTraces) {
+            result = result.prepend(new RetracingState(
+                    tree,
+                    lookahead,
+                    functionDatabase,
+                    currentCatchCount,
+                    lastConsumedCatchIndex,
+                    currentDimensions,
+                    checkingArrayDimensions,
+                    traceElementsForCurrentRuleApp
+            ));
+        }
+        return result.reverse();
     }
 
     public long getCurrentCatchCount() {
@@ -172,8 +217,12 @@ public class TracingState {
         return lastConsumedCatchIndex;
     }
 
+    /**
+     * Returns the next {@link #lookahead} trace elements (or fewer if the traces end earlier), which are shared by all
+     * remaining traces.
+     */
     public ImmutableList<TraceElement> getTraceElements() {
-        return traceElements;
+        return traces.take(lookahead);
     }
 
     public FunctionDatabase getFunctionDatabase() {
