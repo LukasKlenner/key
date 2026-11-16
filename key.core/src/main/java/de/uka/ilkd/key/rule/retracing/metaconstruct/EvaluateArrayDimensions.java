@@ -14,14 +14,14 @@ import de.uka.ilkd.key.logic.ProgramElementName;
 import de.uka.ilkd.key.logic.VariableNamer;
 import de.uka.ilkd.key.logic.op.ProgramVariable;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
-import de.uka.ilkd.key.rule.metaconstruct.ProgramTransformer;
+import de.uka.ilkd.key.rule.metaconstruct.ServiceOnlyProgramTransformer;
 import org.key_project.util.collection.ImmutableArray;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-public class EvaluateArrayDimensions extends ProgramTransformer {
+public class EvaluateArrayDimensions extends ServiceOnlyProgramTransformer {
 
     public EvaluateArrayDimensions(ProgramElement body) {
         super("#evaluate-array-dimensions", body);

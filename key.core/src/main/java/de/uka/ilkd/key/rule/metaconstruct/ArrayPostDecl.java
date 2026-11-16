@@ -24,7 +24,7 @@ import org.key_project.util.collection.ImmutableArray;
  *
  * @author N/A
  */
-public class ArrayPostDecl extends ProgramTransformer {
+public class ArrayPostDecl extends ServiceOnlyProgramTransformer {
 
     public ArrayPostDecl(SchemaVariable sv) {
         super(new Name("array-post-declaration"), (ProgramSV) sv);

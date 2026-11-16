@@ -40,7 +40,7 @@ import org.key_project.util.collection.ImmutableList;
  * </pre>
  *
  */
-public class UnwindLoop extends ProgramTransformer {
+public class UnwindLoop extends ServiceOnlyProgramTransformer {
 
     /** the outer label that is used to leave the while loop ('l1') */
     private final SchemaVariable outerLabel;

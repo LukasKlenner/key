@@ -16,7 +16,7 @@ import de.uka.ilkd.key.rule.inst.SVInstantiations;
  *
  * @author N/A
  */
-public class IsStatic extends ProgramTransformer {
+public class IsStatic extends ServiceOnlyProgramTransformer {
 
     /**
      * creates a typeof ProgramTransformer

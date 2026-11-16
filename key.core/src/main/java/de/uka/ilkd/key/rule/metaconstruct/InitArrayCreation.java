@@ -28,6 +28,7 @@ import de.uka.ilkd.key.java.ast.statement.If;
 import de.uka.ilkd.key.logic.ProgramElementName;
 import de.uka.ilkd.key.logic.VariableNamer;
 import de.uka.ilkd.key.logic.op.ProgramVariable;
+import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.proof.NameRecorder;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 
@@ -135,8 +136,9 @@ public class InitArrayCreation extends InitArray {
      * creates an array of dimension <code>dimensions.length</code>
      */
     protected void createNDimensionalArray(LinkedList<Statement> bodyStmnts, Expression resultVar,
-            KeYJavaType arrayType, ProgramVariable[] dimensions, Services services) {
+            KeYJavaType arrayType, ProgramVariable[] dimensions, Goal goal) {
         assert dimensions.length > 0;
+        final Services services = goal.proof().getServices();
         bodyStmnts.add(KeYJavaASTFactory.assign(resultVar,
             KeYJavaASTFactory.methodCall(arrayType, createArrayName, dimensions[0])));
 
@@ -177,8 +179,8 @@ public class InitArrayCreation extends InitArray {
      * executes an array creation without initializers involved
      */
     private ProgramElement arrayCreationWithoutInitializers(Expression newObject, NewArray na,
-            Services services) {
-
+                                                            Goal goal) {
+        final Services services = goal.proof().getServices();
         final LinkedList<Statement> bodyStmnts = new LinkedList<>();
 
         final ProgramVariable[] dimensions =
@@ -186,15 +188,16 @@ public class InitArrayCreation extends InitArray {
 
         final KeYJavaType arrayType = na.getKeYJavaType(services);
 
-        createNDimensionalArray(bodyStmnts, newObject, arrayType, dimensions, services);
+        createNDimensionalArray(bodyStmnts, newObject, arrayType, dimensions, goal);
 
         return KeYJavaASTFactory.block(bodyStmnts);
     }
 
     @Override
-    public ProgramElement[] transform(ProgramElement pe, Services services,
+    public ProgramElement[] transform(ProgramElement pe, Goal goal,
             SVInstantiations svInst) {
 
+        final Services services = goal.proof().getServices();
         final Expression array = svInst.getInstantiation(newObjectSV);
 
         NewArray na;
@@ -202,7 +205,7 @@ public class InitArrayCreation extends InitArray {
             na = (NewArray) pe;
             if (na.getArrayInitializer() == null) {
                 return new ProgramElement[] {
-                    arrayCreationWithoutInitializers(array, na, services) };
+                    arrayCreationWithoutInitializers(array, na, goal) };
             }
         } else if (pe instanceof ArrayInitializer init) {
             final KeYJavaType kjt = array.getKeYJavaType(services, svInst.getExecutionContext());

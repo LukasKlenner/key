@@ -10,7 +10,7 @@ import de.uka.ilkd.key.java.ast.ProgramElement;
 import de.uka.ilkd.key.java.ast.expression.Expression;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 
-public class ArrayLength extends ProgramTransformer {
+public class ArrayLength extends ServiceOnlyProgramTransformer {
 
     /**
      * creates a typeof ProgramTransformer

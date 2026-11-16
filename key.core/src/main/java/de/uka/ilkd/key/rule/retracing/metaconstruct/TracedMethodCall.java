@@ -26,11 +26,13 @@ import de.uka.ilkd.key.logic.op.IProgramMethod;
 import de.uka.ilkd.key.logic.op.IProgramVariable;
 import de.uka.ilkd.key.logic.op.ProgramSV;
 import de.uka.ilkd.key.logic.op.ProgramVariable;
+import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.proof.retracing.FunctionDatabase;
 import de.uka.ilkd.key.proof.retracing.TraceElement;
 import de.uka.ilkd.key.proof.retracing.TracingState;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 import de.uka.ilkd.key.rule.metaconstruct.ProgramTransformer;
+import de.uka.ilkd.key.rule.metaconstruct.ServiceOnlyProgramTransformer;
 import de.uka.ilkd.key.util.Debug;
 import org.jspecify.annotations.Nullable;
 import org.key_project.logic.Name;
@@ -59,10 +61,11 @@ public final class TracedMethodCall extends ProgramTransformer {
     @Override
     public ProgramElement[] transform(
             ProgramElement pe,
-            Services services,
+            Goal goal,
             SVInstantiations svInst
     ) {
 
+        final Services services = goal.proof().getServices();
         ProgramVariable pvar = null;
         if (resultVar != null) {
             pvar = svInst.getInstantiation(resultVar);
@@ -104,7 +107,7 @@ public final class TracedMethodCall extends ProgramTransformer {
             methodBody = KeYJavaASTFactory.methodBody(
                     pvar,
                     resolveReceiver(services, execContext, methRef),
-                    resolveTargetMethod(services, execContext, methRef),
+                    resolveTargetMethod(goal, execContext, methRef),
                     arguments
             );
         }
@@ -118,7 +121,7 @@ public final class TracedMethodCall extends ProgramTransformer {
     }
 
     private @Nullable IProgramMethod resolveTargetMethod(
-            Services services,
+            Goal goal,
             ExecutionContext executionContext,
             MethodReference methodReference
     ) {
@@ -126,11 +129,11 @@ public final class TracedMethodCall extends ProgramTransformer {
             return null;
         }
 
-        TracingState tracingState = services.getTracingState();
+        TracingState tracingState = goal.getTracingState();
         TraceElement.Call callElement = tracingState.findConsumedTraceElement(TraceElement.Call.class);
         FunctionDatabase functionDatabase = tracingState.getFunctionDatabase();
 
-        return functionDatabase.getProgramMethodById(callElement.functionID(), services, executionContext, methodReference);
+        return functionDatabase.getProgramMethodById(callElement.functionID(), goal.proof().getServices(), executionContext, methodReference);
     }
 
     /**

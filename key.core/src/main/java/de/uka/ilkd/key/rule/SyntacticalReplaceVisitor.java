@@ -197,11 +197,11 @@ public class SyntacticalReplaceVisitor implements DefaultVisitor {
         if (jb.program() instanceof ContextStatementBlock) {
             trans = new ProgramReplaceVisitor(
                 new StatementBlock(((ContextStatementBlock) jb.program()).getBody()), // TODO
-                services, svInst);
+                goal, svInst);
             trans.start();
             result = addContext((StatementBlock) trans.result());
         } else {
-            trans = new ProgramReplaceVisitor(jb.program(), services, svInst);
+            trans = new ProgramReplaceVisitor(jb.program(), goal, svInst);
             trans.start();
             result = trans.result();
         }

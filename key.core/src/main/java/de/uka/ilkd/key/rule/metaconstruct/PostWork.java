@@ -18,7 +18,7 @@ import org.key_project.logic.op.sv.SchemaVariable;
 /**
  * creates an assignment instantiationOf(#newObjectsV).$initialized = true
  */
-public class PostWork extends ProgramTransformer {
+public class PostWork extends ServiceOnlyProgramTransformer {
 
     private final static String POST_WORK = "post-work";
 

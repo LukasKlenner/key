@@ -15,6 +15,7 @@ import de.uka.ilkd.key.java.ast.reference.TypeReference;
 import de.uka.ilkd.key.java.visitor.Visitor;
 import de.uka.ilkd.key.logic.ProgramElementName;
 import de.uka.ilkd.key.logic.TermServices;
+import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 
 import org.key_project.logic.Name;
@@ -66,11 +67,11 @@ public abstract class ProgramTransformer extends JavaNonTerminalProgramElement
      * performs the program transformation needed for symbolic program transformation
      *
      * @param pe the ProgramElement on which the execution is performed
-     * @param services the Services with all necessary information about the java programs
+     * @param goal the current goal.
      * @param svInst the instantiations of the schemavariables
      * @return the transformated program
      */
-    public abstract ProgramElement[] transform(ProgramElement pe, Services services,
+    public abstract ProgramElement[] transform(ProgramElement pe, Goal goal,
             SVInstantiations svInst);
 
     /**

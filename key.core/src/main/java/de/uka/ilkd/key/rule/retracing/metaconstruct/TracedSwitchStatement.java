@@ -21,6 +21,7 @@ import de.uka.ilkd.key.java.ast.statement.Then;
 import de.uka.ilkd.key.java.ast.statement.Try;
 import de.uka.ilkd.key.logic.VariableNamer;
 import de.uka.ilkd.key.logic.op.ProgramSV;
+import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 import de.uka.ilkd.key.rule.metaconstruct.ProgramTransformer;
 import org.key_project.logic.Name;
@@ -36,7 +37,8 @@ public class TracedSwitchStatement extends ProgramTransformer {
     }
 
     @Override
-    public ProgramElement[] transform(ProgramElement pe, Services services, SVInstantiations svInst) {
+    public ProgramElement[] transform(ProgramElement pe, Goal goal, SVInstantiations svInst) {
+        final Services services = goal.proof().getServices();
         Switch sw = (Switch) pe;
 
         VariableNamer varNamer = services.getVariableNamer();
@@ -47,7 +49,7 @@ public class TracedSwitchStatement extends ProgramTransformer {
         final var changeBreakResult = changeBreaks(sw, newBreak, true);
         sw = (Switch) changeBreakResult.result;
 
-        StatementBlock result = collectStatements(sw, services.getTracingState().getCurrentSwitchCaseIndex());
+        StatementBlock result = collectStatements(sw, goal.getTracingState().getCurrentSwitchCaseIndex());
 
         if (changeBreakResult.noNewBreak) {
             return new ProgramElement[] { result };

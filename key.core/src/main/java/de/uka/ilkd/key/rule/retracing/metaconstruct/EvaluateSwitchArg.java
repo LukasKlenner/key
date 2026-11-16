@@ -12,11 +12,11 @@ import de.uka.ilkd.key.logic.VariableNamer;
 import de.uka.ilkd.key.logic.op.ProgramSV;
 import de.uka.ilkd.key.logic.op.ProgramVariable;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
-import de.uka.ilkd.key.rule.metaconstruct.ProgramTransformer;
+import de.uka.ilkd.key.rule.metaconstruct.ServiceOnlyProgramTransformer;
 import org.key_project.logic.Name;
 import org.key_project.logic.op.sv.SchemaVariable;
 
-public class EvaluateSwitchArg extends ProgramTransformer {
+public class EvaluateSwitchArg extends ServiceOnlyProgramTransformer {
 
     public EvaluateSwitchArg(SchemaVariable _switch) {
         super(new Name("evaluate-switch-arg"), (ProgramSV) _switch);

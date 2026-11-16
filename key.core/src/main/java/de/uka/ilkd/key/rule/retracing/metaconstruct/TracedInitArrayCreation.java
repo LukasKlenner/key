@@ -1,7 +1,6 @@
 package de.uka.ilkd.key.rule.retracing.metaconstruct;
 
 import de.uka.ilkd.key.java.KeYJavaASTFactory;
-import de.uka.ilkd.key.java.Services;
 import de.uka.ilkd.key.java.ast.ProgramElement;
 import de.uka.ilkd.key.java.ast.Statement;
 import de.uka.ilkd.key.java.ast.abstraction.ArrayType;
@@ -16,6 +15,7 @@ import de.uka.ilkd.key.java.ast.reference.TypeReference;
 import de.uka.ilkd.key.logic.ProgramElementName;
 import de.uka.ilkd.key.logic.VariableNamer;
 import de.uka.ilkd.key.logic.op.ProgramVariable;
+import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.proof.retracing.TracingState;
 import de.uka.ilkd.key.rule.metaconstruct.InitArrayCreation;
 import de.uka.ilkd.key.util.Debug;
@@ -53,14 +53,14 @@ public class TracedInitArrayCreation extends InitArrayCreation {
 
     @Override
     protected void createNDimensionalArray(LinkedList<Statement> bodyStmnts, Expression resultVar,
-                                           KeYJavaType arrayType, ProgramVariable[] dimensions, Services services) {
+                                           KeYJavaType arrayType, ProgramVariable[] dimensions, Goal goal) {
         assert dimensions.length > 0;
         bodyStmnts.add(KeYJavaASTFactory.assign(resultVar,
                 KeYJavaASTFactory.methodCall(arrayType, createArrayName, dimensions[0])));
 
         if (dimensions.length > 1) {
-            VariableNamer varNamer = services.getVariableNamer();
-            TracingState tracingState = services.getTracingState();
+            VariableNamer varNamer = goal.proof().getServices().getVariableNamer();
+            TracingState tracingState = goal.getTracingState();
             int currentDimension = tracingState.getCurrentDimension(dimensions.length);
 
             Expression[] baseDim = new Expression[dimensions.length - 1];

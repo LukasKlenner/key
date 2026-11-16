@@ -52,7 +52,7 @@ import org.key_project.util.collection.ImmutableList;
  * @author MU
  */
 
-public class ForToWhile extends ProgramTransformer {
+public class ForToWhile extends ServiceOnlyProgramTransformer {
 
     /**
      * the outer label that is used to leave the while loop ('l1')

@@ -15,7 +15,7 @@ import de.uka.ilkd.key.java.ast.reference.ExecutionContext;
 import de.uka.ilkd.key.java.ast.reference.TypeRef;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 
-public class TypeOf extends ProgramTransformer {
+public class TypeOf extends ServiceOnlyProgramTransformer {
 
     /**
      * creates a typeof ProgramTransformer

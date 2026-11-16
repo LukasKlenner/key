@@ -9,10 +9,12 @@ import de.uka.ilkd.key.java.ast.ProgramElement;
 import de.uka.ilkd.key.java.ast.SourceElement;
 import de.uka.ilkd.key.logic.JTerm;
 import de.uka.ilkd.key.logic.ProgramInLogic;
+import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.rule.AbstractProgramElement;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 import de.uka.ilkd.key.rule.metaconstruct.ProgramTransformer;
 
+import org.jspecify.annotations.Nullable;
 import org.key_project.logic.op.sv.SchemaVariable;
 import org.key_project.util.ExtList;
 import org.key_project.util.collection.ImmutableArray;
@@ -26,18 +28,32 @@ public class ProgramReplaceVisitor extends CreatingASTVisitor {
 
     private ProgramElement result = null;
 
+    private @Nullable Goal goal;
+
     private final SVInstantiations svinsts;
 
     /**
      * create the ProgramReplaceVisitor
      *
      * @param root the ProgramElement where to begin
-     * @param services The Services object.
+     * @param goal the current goal.
      * @param svi Schema Variable Instantiations
      */
     public ProgramReplaceVisitor(ProgramElement root, Services services, SVInstantiations svi) {
         super(root, false, services);
         svinsts = svi;
+    }
+
+    /**
+     * create the ProgramReplaceVisitor
+     *
+     * @param root the ProgramElement where to begin
+     * @param goal the current goal.
+     * @param svi Schema Variable Instantiations
+     */
+    public ProgramReplaceVisitor(ProgramElement root, Goal goal, SVInstantiations svi) {
+        this(root, goal.proof().getServices(), svi);
+        this.goal = goal;
     }
 
     /** starts the walker */
@@ -103,9 +119,8 @@ public class ProgramReplaceVisitor extends CreatingASTVisitor {
         }
 
         assert body != null : "A program transformer without program to transform?";
-
-        final ProgramElement[] transformResult = //
-            x.transform(body, services, svinsts);
+        assert goal != null : "A goal is required for a ProgramTransformer";
+        final ProgramElement[] transformResult = x.transform(body, goal, svinsts);
         if (transformResult == null) {
             /*
              * NOTE (DS, 2018-10-19): This is awkward... But there are transformers returning null

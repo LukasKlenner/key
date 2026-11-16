@@ -30,7 +30,7 @@ import org.key_project.util.collection.ImmutableArray;
  * Replaces the MethodBodyStatement shortcut with the full body, performs prefix adjustments in the
  * body (execution context).
  */
-public class ExpandMethodBody extends ProgramTransformer {
+public class ExpandMethodBody extends ServiceOnlyProgramTransformer {
 
     public ExpandMethodBody(SchemaVariable sv) {
         super(new Name("expand-method-body"), (ProgramSV) sv);

@@ -513,16 +513,6 @@ public class Services implements TermServices, LogicServices, ProofServices {
         return originFactory;
     }
 
-    /**
-     * @return The tracing state of the root node of the proof tree.
-     */
-    @NonNull
-    public TracingState getTracingState() {
-        Proof proof = getProof();
-        assert proof.openGoals().size() == 1 : "Can only determine the tracing state for proofs with a single open goal.";
-        return proof.openGoals().get(0).getTracingState();
-    }
-
     // =================================================================================================================
     // =================================================================================================================
 

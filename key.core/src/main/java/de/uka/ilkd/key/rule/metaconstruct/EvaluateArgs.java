@@ -38,7 +38,7 @@ import org.key_project.util.collection.ImmutableArray;
  *
  * @author N/A
  */
-public class EvaluateArgs extends ProgramTransformer {
+public class EvaluateArgs extends ServiceOnlyProgramTransformer {
 
     /**
      * creates a typeof ProgramTransformer

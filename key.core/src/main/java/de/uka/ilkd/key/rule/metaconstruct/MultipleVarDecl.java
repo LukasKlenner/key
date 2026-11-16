@@ -23,7 +23,7 @@ import org.key_project.util.collection.ImmutableArray;
  * Replaces a declaration of multiple variables by two variable declarations where the first one
  * declares a single variable and the second one the remaining variables.
  */
-public class MultipleVarDecl extends ProgramTransformer {
+public class MultipleVarDecl extends ServiceOnlyProgramTransformer {
 
     public MultipleVarDecl(SchemaVariable sv) {
         super(new Name("multiple-var-decl"), (ProgramSV) sv);

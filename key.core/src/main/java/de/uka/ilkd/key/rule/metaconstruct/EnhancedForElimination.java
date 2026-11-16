@@ -54,7 +54,7 @@ import static de.uka.ilkd.key.java.ast.expression.operator.LogicFunctionalOperat
  *
  */
 
-public class EnhancedForElimination extends ProgramTransformer {
+public class EnhancedForElimination extends ServiceOnlyProgramTransformer {
 
     /**
      * Name for the iterator variable.

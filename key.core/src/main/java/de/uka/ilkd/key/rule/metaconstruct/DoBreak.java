@@ -21,7 +21,7 @@ import de.uka.ilkd.key.rule.inst.SVInstantiations;
  *  l1:l2:{...}
  * </code>
  */
-public class DoBreak extends ProgramTransformer {
+public class DoBreak extends ServiceOnlyProgramTransformer {
 
     /**
      * creates a do-break ProgramTransformer

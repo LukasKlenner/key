@@ -1,7 +1,6 @@
 package de.uka.ilkd.key.rule.retracing.metaconstruct;
 
 import de.uka.ilkd.key.java.KeYJavaASTFactory;
-import de.uka.ilkd.key.java.Services;
 import de.uka.ilkd.key.java.ast.ProgramElement;
 import de.uka.ilkd.key.java.ast.Statement;
 import de.uka.ilkd.key.java.ast.StatementBlock;
@@ -12,6 +11,7 @@ import de.uka.ilkd.key.java.ast.expression.Assignment;
 import de.uka.ilkd.key.java.ast.expression.Expression;
 import de.uka.ilkd.key.java.ast.statement.Catch;
 import de.uka.ilkd.key.logic.op.ProgramSV;
+import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.proof.retracing.TracingState;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 import de.uka.ilkd.key.rule.metaconstruct.ProgramTransformer;
@@ -41,10 +41,10 @@ public class TracedThrowStatement extends ProgramTransformer {
     }
 
     @Override
-    public ProgramElement[] transform(ProgramElement pe, Services services, SVInstantiations svInst) {
+    public ProgramElement[] transform(ProgramElement pe, Goal goal, SVInstantiations svInst) {
         Expression throwExpr = (Expression) pe;
 
-        TracingState tracingState = services.getTracingState();
+        TracingState tracingState = goal.getTracingState();
 
         // get the last consumed catch index from the tracing state
         long catchIndex = tracingState.getLastConsumedCatchIndex();

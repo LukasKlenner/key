@@ -22,7 +22,7 @@ import org.key_project.logic.Name;
  * to an implict method called <code>&lt;init&gt;</code> that is mainly the constructor but in its
  * normalform.
  */
-public class SpecialConstructorCall extends ProgramTransformer {
+public class SpecialConstructorCall extends ServiceOnlyProgramTransformer {
 
     /**
      * The normal form identifier {@link ProgramElementName}.

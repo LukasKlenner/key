@@ -23,7 +23,7 @@ import de.uka.ilkd.key.speclang.LoopSpecification;
  *
  * @author Richard Bubel
  */
-public class ReattachLoopInvariant extends ProgramTransformer {
+public class ReattachLoopInvariant extends ServiceOnlyProgramTransformer {
     public ReattachLoopInvariant(LoopStatement ls) {
         super("#reattachLoopInvariant", ls);
     }

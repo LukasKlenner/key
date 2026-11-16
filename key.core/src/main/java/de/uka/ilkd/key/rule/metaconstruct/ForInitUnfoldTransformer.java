@@ -26,7 +26,7 @@ import de.uka.ilkd.key.util.Debug;
  *
  * @author Benedikt Dreher
  */
-public class ForInitUnfoldTransformer extends ProgramTransformer {
+public class ForInitUnfoldTransformer extends ServiceOnlyProgramTransformer {
     /**
      * @param loopInit A loop initializer if called for a concrete program.
      */

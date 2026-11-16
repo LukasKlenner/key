@@ -65,7 +65,7 @@ import java.util.List;
  * argument sound. Behaviour is varied through the taclet/{@link ProgramElement} arguments, not by
  * subclassing, so nothing is lost.
  */
-public final class MethodCall extends ProgramTransformer {
+public final class MethodCall extends ServiceOnlyProgramTransformer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MethodCall.class);
 
     private final SchemaVariable resultVar;
