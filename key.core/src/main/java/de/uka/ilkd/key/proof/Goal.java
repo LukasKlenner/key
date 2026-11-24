@@ -24,8 +24,6 @@ import de.uka.ilkd.key.rule.NoPosTacletApp;
 import de.uka.ilkd.key.rule.TacletApp;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
 import de.uka.ilkd.key.rule.merge.MergeRule;
-import de.uka.ilkd.key.rule.retracing.RetracingTaclet;
-import de.uka.ilkd.key.rule.retracing.TraceSplitRule;
 import de.uka.ilkd.key.strategy.QueueRuleApplicationManager;
 import de.uka.ilkd.key.strategy.Strategy;
 import de.uka.ilkd.key.util.properties.MapProperties;
@@ -778,33 +776,7 @@ public final class Goal implements ProofGoal<Goal> {
         adaptNamespacesNewGoals(goalList);
         final RuleAppInfo ruleAppInfo = pending.journal.getRuleAppInfo(pending.ruleApp);
         proof.fireRuleApplied(new ProofEvent(proof, ruleAppInfo, goalList));
-
-        if (pending.ruleApp instanceof TacletApp tacletApp
-                && tacletApp.taclet() instanceof RetracingTaclet) {
-            return splitTracesIfNecessary(goalList);
-        }
         return goalList;
-    }
-
-    /**
-     * Applies the {@link TraceSplitRule} to every open goal whose traces diverge within the lookahead, so that the
-     * next retracing rule sees a single trace.
-     *
-     * @param goals the goals to check
-     * @return the goals that replace the given ones
-     */
-    public static ImmutableList<Goal> splitTracesIfNecessary(ImmutableList<Goal> goals) {
-        ImmutableList<Goal> result = ImmutableList.nil();
-        for (Goal goal : goals) {
-            if (!goal.node().isClosed() && TraceSplitRule.INSTANCE.isApplicable(goal, null)) {
-                ImmutableList<Goal> splitGoals = goal.apply(
-                    TraceSplitRule.INSTANCE.createApp(null, goal.proof().getServices()));
-                result = result.prepend(splitGoals.reverse());
-            } else {
-                result = result.prepend(goal);
-            }
-        }
-        return result.reverse();
     }
 
     public Services getOverlayServices() {

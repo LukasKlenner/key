@@ -1,6 +1,7 @@
 package de.uka.ilkd.key.strategy;
 
 import de.uka.ilkd.key.proof.Goal;
+import de.uka.ilkd.key.proof.retracing.RetracingState;
 import de.uka.ilkd.key.rule.NoPosTacletApp;
 import de.uka.ilkd.key.rule.retracing.tracePattern.TracePattern;
 import org.key_project.prover.sequent.PosInOccurrence;
@@ -26,7 +27,8 @@ public class RetracingFindTacletAppContainer extends FindTacletAppContainer {
 
     @Override
     protected boolean isStillApplicable(Goal p_goal) {
-        if (!tracePattern.matches(p_goal.getRetracingState().getTraceElements())) {
+        RetracingState retracingState = p_goal.getRetracingState();
+        if (!retracingState.needsTraceSplit() && !tracePattern.matches(retracingState.getTraceElements())) {
             return false;
         }
 

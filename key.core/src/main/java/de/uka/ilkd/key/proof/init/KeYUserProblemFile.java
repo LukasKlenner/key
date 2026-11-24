@@ -6,8 +6,11 @@ package de.uka.ilkd.key.proof.init;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import de.uka.ilkd.key.java.ast.abstraction.KeYJavaType;
 import de.uka.ilkd.key.logic.UserInputValidator;
@@ -21,6 +24,7 @@ import de.uka.ilkd.key.proof.retracing.FunctionDatabase;
 import de.uka.ilkd.key.proof.retracing.FunctionDatabaseParser;
 import de.uka.ilkd.key.proof.retracing.TraceFileParser;
 import de.uka.ilkd.key.proof.retracing.RetracingState;
+import de.uka.ilkd.key.proof.retracing.TraceElement;
 import de.uka.ilkd.key.proof.retracing.TraceTree;
 import de.uka.ilkd.key.rule.Taclet;
 import de.uka.ilkd.key.rule.retracing.RetracingTaclet;
@@ -34,6 +38,7 @@ import de.uka.ilkd.key.util.parsing.BuildingIssue;
 
 import org.key_project.prover.sequent.Sequent;
 import org.key_project.util.collection.DefaultImmutableSet;
+import org.key_project.util.collection.ImmutableList;
 import org.key_project.util.collection.ImmutableSet;
 
 import org.antlr.v4.runtime.CharStream;
@@ -145,15 +150,35 @@ public final class KeYUserProblemFile extends KeYFile implements ProofOblInput {
                     "Both \\traceFile and \\traceFunctionDB must be specified together.");
         }
         try {
-            var traceElements = TraceFileParser.parse(traceFilePath);
+            var traces = new ArrayList<ImmutableList<TraceElement>>();
+            for (Path traceFile : listTraceFiles(traceFilePath)) {
+                traces.add(TraceFileParser.parse(traceFile));
+            }
             var functionMap = FunctionDatabaseParser.parse(funcDBPath);
             var functionDatabase = new FunctionDatabase(functionMap);
             var tracingState =
-                new RetracingState(TraceTree.of(traceElements), computeRetracingLookahead(), functionDatabase);
+                new RetracingState(TraceTree.ofAll(traces), computeRetracingLookahead(), functionDatabase);
             initConfig.setTracingState(tracingState);
         } catch (IOException e) {
             throw new ProofInputException("Failed to load trace files", e);
         }
+    }
+
+    /**
+     * Returns the given trace file, or all regular files directly inside it (sorted by name) if it is a directory.
+     */
+    private static List<Path> listTraceFiles(Path traceFilePath) throws IOException, ProofInputException {
+        if (!Files.isDirectory(traceFilePath)) {
+            return List.of(traceFilePath);
+        }
+        List<Path> traceFiles;
+        try (Stream<Path> files = Files.list(traceFilePath)) {
+            traceFiles = files.filter(Files::isRegularFile).sorted().toList();
+        }
+        if (traceFiles.isEmpty()) {
+            throw new ProofInputException("Trace directory contains no trace files: " + traceFilePath);
+        }
+        return traceFiles;
     }
 
     /**

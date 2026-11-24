@@ -7,22 +7,27 @@ import de.uka.ilkd.key.java.ast.reference.MethodReference;
 import de.uka.ilkd.key.logic.op.IProgramMethod;
 import org.jspecify.annotations.Nullable;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class FunctionDatabase {
 
     private final Map<Integer, String> functionMap;
 
-    private final Map<Integer, IProgramMethod> cachedMethods = new HashMap<>();
+    /**
+     * Concurrent, as methods are resolved during rule applications, which the parallel prover performs on worker
+     * threads.
+     */
+    private final Map<Integer, IProgramMethod> cachedMethods = new ConcurrentHashMap<>();
 
     public FunctionDatabase(Map<Integer, String> functionMap) {
         this.functionMap = functionMap;
     }
 
     public IProgramMethod getProgramMethodById(int id, Services services, ExecutionContext executionContext, MethodReference methodReference) {
-        if (cachedMethods.containsKey(id)) {
-            return cachedMethods.get(id);
+        IProgramMethod cached = cachedMethods.get(id);
+        if (cached != null) {
+            return cached;
         }
 
         String traceSignature = functionMap.get(id);
@@ -44,8 +49,9 @@ public class FunctionDatabase {
             throw new IllegalArgumentException("No method found for signature: " + traceSignature + " on type: " + concreteType);
         }
 
-        cachedMethods.put(id, method);
-        return method;
+        // another thread may have resolved the method concurrently, keep the first result
+        IProgramMethod previous = cachedMethods.putIfAbsent(id, method);
+        return previous != null ? previous : method;
     }
 
     /**

@@ -23,12 +23,7 @@ import org.jspecify.annotations.NonNull;
 
 /// Creates a [ModularJavaDLStrategy] and handles strategy settings relevant to it.
 public class ModularJavaDLStrategyFactory implements StrategyFactory {
-    private final List<StrategyFactory> componentFactories =
-        Arrays.asList(new JFOLStrategyFactory(),
-            new IntegerStrategyFactory(),
-            new SetStrategyFactory(), new LocSetStrategyFactory(),
-            new SymExStrategyFactory(), new StringStrategyFactory(),
-            new JavaCardDLStrategyFactory());
+    private final List<StrategyFactory> componentFactories;
 
     /**
      * The unique {@link Name} of this {@link StrategyFactory}.
@@ -67,6 +62,22 @@ public class ModularJavaDLStrategyFactory implements StrategyFactory {
         + "(in)equations, but will in general not terminate on such goals." + "</html>";
 
     public ModularJavaDLStrategyFactory() {
+        this(List.of());
+    }
+
+    /**
+     * Creates a factory whose strategies use the given component strategies in addition to the
+     * default ones.
+     *
+     * @param additionalComponentFactories factories for the additional {@link ComponentStrategy}s
+     */
+    public ModularJavaDLStrategyFactory(List<StrategyFactory> additionalComponentFactories) {
+        componentFactories = new ArrayList<>(Arrays.asList(new JFOLStrategyFactory(),
+            new IntegerStrategyFactory(),
+            new SetStrategyFactory(), new LocSetStrategyFactory(),
+            new SymExStrategyFactory(), new StringStrategyFactory(),
+            new JavaCardDLStrategyFactory()));
+        componentFactories.addAll(additionalComponentFactories);
     }
 
     public static final String toolTipUserOff(int i) {
