@@ -138,7 +138,7 @@ public class InitArrayCreation extends InitArray {
     protected void createNDimensionalArray(LinkedList<Statement> bodyStmnts, Expression resultVar,
             KeYJavaType arrayType, ProgramVariable[] dimensions, Goal goal) {
         assert dimensions.length > 0;
-        final Services services = goal.proof().getServices();
+        final Services services = goal.getOverlayServices();
         bodyStmnts.add(KeYJavaASTFactory.assign(resultVar,
             KeYJavaASTFactory.methodCall(arrayType, createArrayName, dimensions[0])));
 
@@ -180,7 +180,7 @@ public class InitArrayCreation extends InitArray {
      */
     private ProgramElement arrayCreationWithoutInitializers(Expression newObject, NewArray na,
                                                             Goal goal) {
-        final Services services = goal.proof().getServices();
+        final Services services = goal.getOverlayServices();
         final LinkedList<Statement> bodyStmnts = new LinkedList<>();
 
         final ProgramVariable[] dimensions =
@@ -197,7 +197,7 @@ public class InitArrayCreation extends InitArray {
     public ProgramElement[] transform(ProgramElement pe, Goal goal,
             SVInstantiations svInst) {
 
-        final Services services = goal.proof().getServices();
+        final Services services = goal.getOverlayServices();
         final Expression array = svInst.getInstantiation(newObjectSV);
 
         NewArray na;

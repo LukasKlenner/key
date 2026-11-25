@@ -204,6 +204,12 @@ public class ApplyStrategy extends DefaultProver<Proof, Goal> {
         return app;
     }
 
+    @Override
+    protected @Nullable RuleApp tryToCloseStuckGoal(Goal goal) {
+        var closer = goal.proof().getSettings().getStrategySettings().getStuckGoalCloser();
+        return closer == null ? null : closer.apply(goal);
+    }
+
     private class ProofListener implements RuleAppListener {
 
         /** invoked when a rule has been applied */

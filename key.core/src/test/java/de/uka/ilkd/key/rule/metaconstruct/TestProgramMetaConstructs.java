@@ -77,7 +77,7 @@ public class TestProgramMetaConstructs {
         // but I can't access programs here
         StatementBlock block = (StatementBlock) TacletForTests.parsePrg(" { int i; int j; i=j; }");
         Expression expr = (Expression) ((Assignment) block.getStatementAt(2)).getChildAt(1);
-        ProgramTransformer typeof = new TypeOf(expr);
+        TypeOf typeof = new TypeOf(expr);
         assertEquals("int",
             ((TypeRef) typeof.transform(expr, services, SVInstantiations.EMPTY_SVINSTANTIATIONS)[0])
                     .getName());

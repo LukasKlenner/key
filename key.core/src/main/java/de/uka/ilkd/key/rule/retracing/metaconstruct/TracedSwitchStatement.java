@@ -38,7 +38,7 @@ public class TracedSwitchStatement extends ProgramTransformer {
 
     @Override
     public ProgramElement[] transform(ProgramElement pe, Goal goal, SVInstantiations svInst) {
-        final Services services = goal.proof().getServices();
+        final Services services = goal.getOverlayServices();
         Switch sw = (Switch) pe;
 
         VariableNamer varNamer = services.getVariableNamer();

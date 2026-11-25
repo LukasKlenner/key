@@ -59,7 +59,7 @@ public class TracedInitArrayCreation extends InitArrayCreation {
                 KeYJavaASTFactory.methodCall(arrayType, createArrayName, dimensions[0])));
 
         if (dimensions.length > 1) {
-            VariableNamer varNamer = goal.proof().getServices().getVariableNamer();
+            VariableNamer varNamer = goal.getOverlayServices().getVariableNamer();
             RetracingState retracingState = goal.getRetracingState();
             int currentDimension = retracingState.getCurrentDimension(dimensions.length);
 

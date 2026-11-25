@@ -87,6 +87,16 @@ public abstract class DefaultProver<Proof extends ProofObject<Goal>, Goal extend
     /// @return the next [RuleApp] to apply, or `null` if no rule is applicable
     protected abstract @Nullable RuleApp updateBuiltInRuleIndex(Goal goal, @Nullable RuleApp app);
 
+    /// Hook invoked when the strategy finds no applicable rule for `goal` (i.e., the goal is
+    /// "finished" from the strategy's point of view). Implementations may try to close the goal
+    /// by other means (e.g. an SMT solver) and must apply the closing rule themselves.
+    ///
+    /// @param goal the goal on which the strategy is stuck
+    /// @return the applied rule app if the goal was closed, `null` otherwise (default)
+    protected @Nullable RuleApp tryToCloseStuckGoal(Goal goal) {
+        return null;
+    }
+
     /// Executes the proof strategy by applying rules to goals until no further rules
     /// can be applied, a stop condition is met, or the thread is interrupted.
     ///
@@ -186,6 +196,11 @@ public abstract class DefaultProver<Proof extends ProofObject<Goal>, Goal extend
             app = updateBuiltInRuleIndex(g, app);
 
             if (app == null) {
+                // the strategy is stuck on this goal: give an external closer (e.g. SMT) a chance
+                final RuleApp closingApp = tryToCloseStuckGoal(g);
+                if (closingApp != null) {
+                    return new SingleRuleApplicationInfo(g, closingApp);
+                }
                 if (stopAtFirstNonClosableGoal) {
                     return new SingleRuleApplicationInfo("Could not close goal.", g, app);
                 }

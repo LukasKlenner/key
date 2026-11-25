@@ -74,6 +74,11 @@ public final class Main implements Callable<Integer> {
         description = "start automatic prove procedure after initialisation without GUI")
     private boolean isAuto = false;
 
+    @Option(names = "--smt-open-goals",
+        description = "with --auto: try SMT on each goal as soon as the strategy cannot progress "
+            + "on it; stop at the first goal SMT cannot close")
+    private boolean isSmtOpenGoals = false;
+
     /**
      * flag whether recent loaded file should be loaded on startup
      */
@@ -468,7 +473,7 @@ public final class Main implements Callable<Integer> {
                 System.exit(-4);
             }
 
-            return new ConsoleUserInterfaceControl(loadOnly);
+            return new ConsoleUserInterfaceControl(loadOnly, isSmtOpenGoals);
         } else {
             /*
              * explicitly enable pruning in closed branches for interactive mode (if not* manually

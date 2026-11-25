@@ -6,6 +6,7 @@ package de.uka.ilkd.key.settings;
 
 import java.util.Objects;
 import java.util.Properties;
+import java.util.function.Function;
 
 import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.proof.Proof;
@@ -17,6 +18,7 @@ import org.key_project.logic.Name;
 import org.key_project.prover.engine.GoalChooser;
 import org.key_project.prover.engine.StopCondition;
 import org.key_project.prover.engine.impl.AppliedRuleStopCondition;
+import org.key_project.prover.rules.RuleApp;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -341,5 +343,28 @@ public class StrategySettings extends AbstractSettings {
      */
     public void setCustomApplyStrategyGoalChooser(GoalChooser<Proof, Goal> customGoalChooser) {
         this.customApplyStrategyGoalChooser = customGoalChooser;
+    }
+
+    /**
+     * Optional closer invoked by {@link ApplyStrategy} on a goal for which the strategy finds no
+     * applicable rule. It should try to close the goal (e.g. via SMT), apply the closing rule
+     * itself and return the applied rule app, or return {@code null} if the goal stays open.
+     * Not persisted.
+     */
+    private Function<Goal, RuleApp> stuckGoalCloser;
+
+    /**
+     * @return the closer for goals on which the strategy is stuck, or {@code null} if none
+     */
+    public Function<Goal, RuleApp> getStuckGoalCloser() {
+        return stuckGoalCloser;
+    }
+
+    /**
+     * @param stuckGoalCloser the closer for goals on which the strategy is stuck, or {@code null}
+     */
+    public void setStuckGoalCloser(
+            Function<Goal, RuleApp> stuckGoalCloser) {
+        this.stuckGoalCloser = stuckGoalCloser;
     }
 }

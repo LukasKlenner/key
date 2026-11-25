@@ -52,7 +52,7 @@ public class ProgramReplaceVisitor extends CreatingASTVisitor {
      * @param svi Schema Variable Instantiations
      */
     public ProgramReplaceVisitor(ProgramElement root, Goal goal, SVInstantiations svi) {
-        this(root, goal.proof().getServices(), svi);
+        this(root, goal.getOverlayServices(), svi);
         this.goal = goal;
     }
 

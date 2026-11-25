@@ -37,7 +37,11 @@ import de.uka.ilkd.key.prover.impl.DefaultTaskFinishedInfo;
 import de.uka.ilkd.key.prover.impl.DefaultTaskStartedInfo;
 import de.uka.ilkd.key.rule.IBuiltInRuleApp;
 import de.uka.ilkd.key.scripts.ProofScriptEngine;
+import de.uka.ilkd.key.scripts.SMTCommand;
+import de.uka.ilkd.key.scripts.ScriptException;
+import de.uka.ilkd.key.settings.StrategySettings;
 import de.uka.ilkd.key.speclang.PositionedString;
+import de.uka.ilkd.key.strategy.StrategyProperties;
 import de.uka.ilkd.key.util.ExceptionTools;
 import de.uka.ilkd.key.util.MiscTools;
 
@@ -45,6 +49,7 @@ import org.key_project.prover.engine.ProverCore;
 import org.key_project.prover.engine.TaskFinishedInfo;
 import org.key_project.prover.engine.TaskStartedInfo;
 import org.key_project.prover.engine.TaskStartedInfo.TaskKind;
+import org.key_project.prover.engine.impl.ApplyStrategyInfo;
 import org.key_project.util.collection.ImmutableList;
 import org.key_project.util.collection.ImmutableSet;
 import org.key_project.util.parsing.Location;
@@ -61,6 +66,9 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
     private static final int PROGRESS_BAR_STEPS = 50;
     private static final String PROGRESS_MARK = ">";
 
+    /** SMT timeout (ms) per goal when {@code runSMTOnOpenGoals} is set. */
+    private static final int SMT_TIMEOUT_MS = 60_000;
+
     // Substitute for TaskTree (GUI) to facilitate side proofs in console mode
     ImmutableList<Proof> proofStack = ImmutableList.nil();
 
@@ -74,6 +82,8 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
     // "reload" testing)
     private final boolean loadOnly;
 
+    // flag to run SMT on open goals after a prover run ends
+    private final boolean runSMTOnOpenGoals;
 
     /**
      * Current key problem file that is attempted to be proven.
@@ -89,9 +99,10 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
      */
     public boolean allProofsSuccessful = true;
 
-    public ConsoleUserInterfaceControl(boolean loadOnly) {
+    public ConsoleUserInterfaceControl(boolean loadOnly, boolean runSMTOnOpenGoals) {
         this.mediator = new KeYMediator(this);
         this.loadOnly = loadOnly;
+        this.runSMTOnOpenGoals = runSMTOnOpenGoals;
     }
 
     private void printResults(final int openGoals, TaskFinishedInfo info, final Object result2) {
@@ -146,6 +157,10 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
             }
             System.exit(1);
         }
+        if (result instanceof ApplyStrategyInfo<?, ?> asi && asi.nonCloseableGoal() != null) {
+            LOGGER.info("Auto mode stopped: {} (goal {})", asi.reason(),
+                ((Goal) asi.nonCloseableGoal()).node().serialNr());
+        }
         final int openGoals = proof.openGoals().size();
         if (info.getSource() instanceof ProverCore
                 || info.getSource() instanceof KeyAst.ProofScript) {
@@ -192,6 +207,25 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
         }
     }
 
+    /**
+     * Makes the auto mode try SMT on every goal as soon as the strategy has no more rules for it,
+     * and stop the whole run at the first goal SMT cannot close either.
+     */
+    private static void enableEagerSMT(Proof proof) {
+        StrategySettings ss = proof.getSettings().getStrategySettings();
+        StrategyProperties props = ss.getActiveStrategyProperties();
+        props.setProperty(StrategyProperties.STOPMODE_OPTIONS_KEY,
+            StrategyProperties.STOPMODE_NONCLOSE);
+        ss.setActiveStrategyProperties(props);
+        ss.setStuckGoalCloser(goal -> {
+            try {
+                return SMTCommand.tryCloseGoal(goal, "Z3", SMT_TIMEOUT_MS);
+            } catch (ScriptException e) {
+                LOGGER.error("SMT invocation failed", e);
+                return null;
+            }
+        });
+    }
 
     @Override
     public void taskStarted(TaskStartedInfo info) {
@@ -248,6 +282,9 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
         // setInteractive(false) has to be called because the ruleAppIndex
         // has to be notified that we work in auto mode (CS)
         mediator.setInteractive(false);
+        if (runSMTOnOpenGoals) {
+            enableEagerSMT(proof);
+        }
         getProofControl().startAndWaitForAutoMode(proof);
         LOGGER.debug("{}", proof.getStatistics());
     }

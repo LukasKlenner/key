@@ -26,7 +26,7 @@ public abstract class ServiceOnlyProgramTransformer extends ProgramTransformer {
      */
     public ProgramElement[] transform(ProgramElement pe, Goal goal,
                                       SVInstantiations svInst) {
-        return transform(pe, goal.proof().getServices(), svInst);
+        return transform(pe, goal.getOverlayServices(), svInst);
     }
 
     /**

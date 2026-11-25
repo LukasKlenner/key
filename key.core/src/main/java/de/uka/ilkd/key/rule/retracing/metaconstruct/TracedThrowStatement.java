@@ -19,7 +19,6 @@ import org.key_project.logic.Name;
 import org.key_project.logic.op.sv.SchemaVariable;
 import org.key_project.util.collection.ImmutableArray;
 import org.key_project.util.collection.ImmutableList;
-import org.key_project.util.collection.WeakValueLinkedHashMap;
 
 import java.util.Objects;
 
@@ -27,8 +26,6 @@ public class TracedThrowStatement extends ProgramTransformer {
 
     private final SchemaVariable catchListVar;
     private final SchemaVariable finallyBlockVar;
-
-    private static final WeakValueLinkedHashMap<Expression, Long> propagatedExceptionCatchIndices = new WeakValueLinkedHashMap<>();
 
     public TracedThrowStatement(SchemaVariable catchListVar, SchemaVariable finallyBlockVar, ProgramSV ThrowExpressionVar) {
         super(new Name("traced-throw"), ThrowExpressionVar);
@@ -73,9 +70,6 @@ public class TracedThrowStatement extends ProgramTransformer {
 
         if (localCatchIndex >= localCatchCount) {
             // the throw statement is not caught by any of the catch blocks in the current catch list
-
-            // store the catch index for the propagated exception to be used in the next catch list
-            propagatedExceptionCatchIndices.put(throwExpr, catchIndex);
 
             // propagate the exception wrapped in a passiveExpression for the next catch list in the call stack
             ImmutableList<ProgramElement> replacement = ImmutableList.singleton(KeYJavaASTFactory.throwClause(KeYJavaASTFactory.passiveExpression(throwExpr)));

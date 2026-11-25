@@ -64,7 +64,7 @@ public final class TracedMethodCall extends ProgramTransformer {
             SVInstantiations svInst
     ) {
 
-        final Services services = goal.proof().getServices();
+        final Services services = goal.getOverlayServices();
         ProgramVariable pvar = null;
         if (resultVar != null) {
             pvar = svInst.getInstantiation(resultVar);
@@ -132,7 +132,7 @@ public final class TracedMethodCall extends ProgramTransformer {
         TraceElement.Call callElement = retracingState.findConsumedTraceElement(TraceElement.Call.class);
         FunctionDatabase functionDatabase = retracingState.getFunctionDatabase();
 
-        return functionDatabase.getProgramMethodById(callElement.functionID(), goal.proof().getServices(), executionContext, methodReference);
+        return functionDatabase.getProgramMethodById(callElement.functionID(), goal.getOverlayServices(), executionContext, methodReference);
     }
 
     /**

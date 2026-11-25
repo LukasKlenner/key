@@ -72,7 +72,24 @@ public class SMTCommand extends AbstractCommand {
         }
     }
 
-    private void runSMT(SMTCommandArguments args, SolverTypeCollection su, Goal goal) {
+    /**
+     * Runs the given SMT solver(s) on a single goal and closes it if the result is valid.
+     *
+     * @param goal the goal
+     * @param solver comma-separated solver names, e.g. "Z3"
+     * @param timeout solver timeout in ms, or a negative value for the settings' default
+     * @return the applied SMT rule app if the goal was closed, {@code null} otherwise
+     */
+    public static @Nullable IBuiltInRuleApp tryCloseGoal(Goal goal, String solver, int timeout)
+            throws ScriptException {
+        SMTCommandArguments args = new SMTCommandArguments();
+        args.solver = solver;
+        args.timeout = timeout;
+        return runSMT(args, computeSolvers(solver), goal);
+    }
+
+    private static @Nullable IBuiltInRuleApp runSMT(SMTCommandArguments args,
+            SolverTypeCollection su, Goal goal) {
         DefaultSMTSettings settings =
             new DefaultSMTSettings(goal.proof().getSettings().getSMTSettings(),
                 ProofIndependentSettings.DEFAULT_INSTANCE.getSMTSettings(),
@@ -89,19 +106,22 @@ public class SMTCommand extends AbstractCommand {
         launcher.addListener(timerListener);
         launcher.launch(su.getTypes(), probList, goal.proof().getServices());
 
+        IBuiltInRuleApp applied = null;
         for (SMTProblem problem : probList) {
             SMTSolverResult finalResult = problem.getFinalResult();
             if (finalResult.isValid() == ThreeValuedTruth.VALID) {
                 IBuiltInRuleApp app = SMTRule.INSTANCE.createApp(args.solver);
                 app = app.tryToInstantiate(problem.getGoal());
                 problem.getGoal().apply(app);
+                applied = app;
             }
             LOGGER.info("Finished run on goal " + goal.node().serialNr() + " in "
                 + timerListener.getRuntime() + "ms, result is " + finalResult);
         }
+        return applied;
     }
 
-    private SolverTypeCollection computeSolvers(String value) throws ScriptException {
+    private static SolverTypeCollection computeSolvers(String value) throws ScriptException {
         String[] parts = value.split(" *, *");
         List<SolverType> types = new ArrayList<>();
         for (String name : parts) {
@@ -167,6 +187,13 @@ public class SMTCommand extends AbstractCommand {
 
         @Override
         public long getTimeout() {
+            return timeout;
+        }
+
+        // SolverLauncher uses the per-solver variant, which would otherwise prefer the
+        // solver-specific timeout from the proof-independent settings
+        @Override
+        public long getTimeout(SolverType type) {
             return timeout;
         }
     }

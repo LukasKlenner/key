@@ -8,7 +8,6 @@ import de.uka.ilkd.key.rule.retracing.TraceSplitRule;
 import de.uka.ilkd.key.strategy.ModularJavaDLStrategyFactory;
 import de.uka.ilkd.key.strategy.RetracingStrategyFactory;
 import de.uka.ilkd.key.strategy.StrategyFactory;
-import org.jspecify.annotations.Nullable;
 import org.key_project.util.collection.DefaultImmutableSet;
 import org.key_project.util.collection.ImmutableList;
 import org.key_project.util.collection.ImmutableSet;
@@ -21,18 +20,16 @@ public class JavaProfileWithTracing extends JavaProfile {
 
     /**
      * The default strategy factory, which adds the {@link de.uka.ilkd.key.strategy.RetracingStrategy} to the default
-     * component strategies. Static, as {@link #getStrategyFactories()} is called from the super constructor, and
-     * lazily initialized for the same reason as {@link JavaProfile#getDefault()}.
+     * component strategies. Static, as {@link #getStrategyFactories()} is called from the super constructor. Must be
+     * declared before {@link #INSTANCE}, as static fields are initialized in declaration order.
      */
-    private static @Nullable StrategyFactory defaultStrategyFactory;
+    private static final StrategyFactory DEFAULT_WITH_TRACING =
+        new ModularJavaDLStrategyFactory(List.of(new RetracingStrategyFactory()));
 
     private static final JavaProfileWithTracing INSTANCE = new JavaProfileWithTracing();
 
     public static StrategyFactory getDefaultWithTracing() {
-        if (defaultStrategyFactory == null) {
-            defaultStrategyFactory = new ModularJavaDLStrategyFactory(List.of(new RetracingStrategyFactory()));
-        }
-        return defaultStrategyFactory;
+        return DEFAULT_WITH_TRACING;
     }
 
     public static JavaProfileWithTracing getInstance() {
@@ -50,7 +47,7 @@ public class JavaProfileWithTracing extends JavaProfile {
 
     @Override
     public boolean supportsParallelAutomode() {
-        return false;
+        return true;
     }
 
     @Override
