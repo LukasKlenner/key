@@ -5,8 +5,11 @@
 package de.uka.ilkd.key.smt;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import de.uka.ilkd.key.java.Services;
@@ -47,6 +50,12 @@ public final class SMTSolverImplementation implements SMTSolver, Runnable {
      * used to generate unique ids for each running solver instance
      */
     private static final AtomicInteger ID_COUNTER = new AtomicInteger();
+
+    /**
+     * Seconds added to KeY's solver timeout for the time limit passed to Z3 itself. Normally KeY
+     * stops the solver first; Z3's own limit only matters if KeY dies while the solver is running.
+     */
+    private static final int Z3_TIME_LIMIT_MARGIN = 10;
 
     /**
      * the unique id of this solver
@@ -142,7 +151,7 @@ public final class SMTSolverImplementation implements SMTSolver, Runnable {
     private final Collection<Throwable> exceptionsForTacletTranslation = new LinkedList<>();
 
     /**
-     * The timeout in seconds for this SMT solver run.
+     * The timeout in milliseconds for this SMT solver run.
      */
     private long timeout = -1;
 
@@ -290,7 +299,6 @@ public final class SMTSolverImplementation implements SMTSolver, Runnable {
 
     private void interruptionOccurred(Throwable e) {
         ReasonOfInterruption reason = getReasonOfInterruption();
-        setReasonOfInterruption(ReasonOfInterruption.Exception, e);
         switch (reason) {
             case Exception, NoInterruption -> {
                 setReasonOfInterruption(ReasonOfInterruption.Exception, e);
@@ -351,12 +359,14 @@ public final class SMTSolverImplementation implements SMTSolver, Runnable {
             }
         }
 
-        String[] parameters = this.type.getSolverParameters().split(" ");
-        String[] result = new String[parameters.length + 1];
-        for (int i = 0; i < result.length; i++) {
-            result[i] = i == 0 ? type.getSolverCommand() : parameters[i - 1];
+        List<String> command = new ArrayList<>();
+        command.add(type.getSolverCommand());
+        if (type.getDefaultSolverCommand().equals("z3") && timeout > 0) {
+            // before the configured parameters, so that a limit set there takes precedence
+            command.add("-T:" + (timeout / 1000 + Z3_TIME_LIMIT_MARGIN));
         }
-        return result;
+        Collections.addAll(command, type.getSolverParameters().split(" "));
+        return command.toArray(String[]::new);
     }
 
     @Override

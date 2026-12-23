@@ -38,6 +38,11 @@ public class ExternalProcessLauncher {
     private Process process;
 
     /**
+     * whether {@link #stop()} was called; no process is started afterwards
+     */
+    private boolean stopped = false;
+
+    /**
      * the pipe for sending and receiving to/from the process
      */
     private SimplePipe pipe;
@@ -59,13 +64,19 @@ public class ExternalProcessLauncher {
      * and stdout of the process are merged.
      *
      * @param command command (program and arguments) which is used to start the external process
-     * @throws IOException if an I/O error occurs
+     * @throws IOException if an I/O error occurs, or if the launcher has already been stopped (e.g.
+     *         because the solver timed out while the problem was still being translated)
      */
     public void launch(final String[] command) throws IOException {
         try {
             ProcessBuilder builder = new ProcessBuilder(command);
             builder.redirectErrorStream(true);
-            process = builder.start();
+            synchronized (this) {
+                if (stopped) {
+                    throw new IOException("Stopped before the external process was started");
+                }
+                process = builder.start();
+            }
             InputStream input = process.getInputStream();
             OutputStream output = process.getOutputStream();
             pipe = new SimplePipe(input, messageDelimiters, output, session, process);
@@ -78,7 +89,8 @@ public class ExternalProcessLauncher {
     /**
      * Stops the external process: In particular the pipe is closed and the process is destroyed.
      */
-    public void stop() {
+    public synchronized void stop() {
+        stopped = true;
         if (process != null) {
             // make sure the solver process is properly killed,
             // otherwise it may consume excessive CPU and RAM

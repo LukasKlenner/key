@@ -58,6 +58,11 @@ public class Z3Socket extends AbstractSolverSocket {
                     pipe.sendMessage("(exit)\n");
                     sc.setState(WAIT_FOR_DETAILS);
                 }
+                if (msg.equals("timeout")) {
+                    // Z3 reached its own time limit (-T) and terminates
+                    sc.setFinalResult(SMTSolverResult.createUnknownResult(getName(), true));
+                    sc.setState(WAIT_FOR_DETAILS);
+                }
             }
             case WAIT_FOR_DETAILS -> {
             }

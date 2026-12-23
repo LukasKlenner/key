@@ -14,6 +14,7 @@ import de.uka.ilkd.key.scripts.meta.Option;
 import de.uka.ilkd.key.settings.DefaultSMTSettings;
 import de.uka.ilkd.key.settings.ProofIndependentSettings;
 import de.uka.ilkd.key.smt.*;
+import de.uka.ilkd.key.smt.SMTSolver.ReasonOfInterruption;
 import de.uka.ilkd.key.smt.SMTSolverResult.ThreeValuedTruth;
 import de.uka.ilkd.key.smt.solvertypes.SolverType;
 import de.uka.ilkd.key.smt.solvertypes.SolverTypes;
@@ -73,14 +74,37 @@ public class SMTCommand extends AbstractCommand {
     }
 
     /**
+     * How the SMT solver run on a goal ended.
+     */
+    public enum Outcome {
+        /** the solver proved the goal */
+        VALID,
+        /** the solver found a counterexample */
+        COUNTEREXAMPLE,
+        /** the solver answered that it cannot decide the goal */
+        UNKNOWN,
+        /** the solver was stopped because of the timeout */
+        TIMEOUT,
+        /** no answer: solver not installed, translation failed, solver crashed or reported an error */
+        ERROR
+    }
+
+    /**
+     * @param app the applied SMT rule app if the goal was closed, {@code null} otherwise
+     * @param outcome how the solver run ended
+     */
+    public record GoalResult(@Nullable IBuiltInRuleApp app, Outcome outcome) {
+    }
+
+    /**
      * Runs the given SMT solver(s) on a single goal and closes it if the result is valid.
      *
      * @param goal the goal
      * @param solver comma-separated solver names, e.g. "Z3"
      * @param timeout solver timeout in ms, or a negative value for the settings' default
-     * @return the applied SMT rule app if the goal was closed, {@code null} otherwise
+     * @return the applied SMT rule app and the outcome
      */
-    public static @Nullable IBuiltInRuleApp tryCloseGoal(Goal goal, String solver, int timeout)
+    public static GoalResult tryCloseGoal(Goal goal, String solver, int timeout)
             throws ScriptException {
         SMTCommandArguments args = new SMTCommandArguments();
         args.solver = solver;
@@ -88,7 +112,7 @@ public class SMTCommand extends AbstractCommand {
         return runSMT(args, computeSolvers(solver), goal);
     }
 
-    private static @Nullable IBuiltInRuleApp runSMT(SMTCommandArguments args,
+    private static GoalResult runSMT(SMTCommandArguments args,
             SolverTypeCollection su, Goal goal) {
         DefaultSMTSettings settings =
             new DefaultSMTSettings(goal.proof().getSettings().getSMTSettings(),
@@ -104,9 +128,12 @@ public class SMTCommand extends AbstractCommand {
         probList.add(new SMTProblem(goal));
         TimerListener timerListener = new TimerListener();
         launcher.addListener(timerListener);
+        LOGGER.info("Starting {} on goal {}, timeout {}ms", args.solver, goal.node().serialNr(),
+            args.timeout >= 0 ? args.timeout : settings.getTimeout());
         launcher.launch(su.getTypes(), probList, goal.proof().getServices());
 
         IBuiltInRuleApp applied = null;
+        Outcome outcome = Outcome.ERROR;
         for (SMTProblem problem : probList) {
             SMTSolverResult finalResult = problem.getFinalResult();
             if (finalResult.isValid() == ThreeValuedTruth.VALID) {
@@ -115,10 +142,28 @@ public class SMTCommand extends AbstractCommand {
                 problem.getGoal().apply(app);
                 applied = app;
             }
+            outcome = outcomeOf(problem);
             LOGGER.info("Finished run on goal " + goal.node().serialNr() + " in "
-                + timerListener.getRuntime() + "ms, result is " + finalResult);
+                + timerListener.getRuntime() + "ms, result is " + finalResult
+                + (finalResult.isValid() == ThreeValuedTruth.UNKNOWN ? " (" + outcome + ")" : ""));
         }
-        return applied;
+        return new GoalResult(applied, outcome);
+    }
+
+    private static Outcome outcomeOf(SMTProblem problem) {
+        SMTSolverResult result = problem.getFinalResult();
+        return switch (result.isValid()) {
+            case VALID -> Outcome.VALID;
+            case FALSIFIABLE -> Outcome.COUNTEREXAMPLE;
+            case UNKNOWN -> {
+                if (result.isTimeout() || problem.getSolvers().stream()
+                        .anyMatch(s -> s.getReasonOfInterruption() == ReasonOfInterruption.Timeout)) {
+                    yield Outcome.TIMEOUT;
+                }
+                // NO_IDEA is the initial value, i.e. the solver ended without an answer
+                yield result == SMTSolverResult.NO_IDEA ? Outcome.ERROR : Outcome.UNKNOWN;
+            }
+        };
     }
 
     private static SolverTypeCollection computeSolvers(String value) throws ScriptException {

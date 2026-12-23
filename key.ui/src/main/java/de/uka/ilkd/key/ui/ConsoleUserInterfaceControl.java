@@ -10,7 +10,10 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import de.uka.ilkd.key.control.AbstractProofControl;
 import de.uka.ilkd.key.control.TermLabelVisibilityManager;
@@ -67,7 +70,7 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
     private static final String PROGRESS_MARK = ">";
 
     /** SMT timeout (ms) per goal when {@code runSMTOnOpenGoals} is set. */
-    private static final int SMT_TIMEOUT_MS = 60_000;
+    private static final int SMT_TIMEOUT_MS = 15_000;
 
     // Substitute for TaskTree (GUI) to facilitate side proofs in console mode
     ImmutableList<Proof> proofStack = ImmutableList.nil();
@@ -84,6 +87,10 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
 
     // flag to run SMT on open goals after a prover run ends
     private final boolean runSMTOnOpenGoals;
+
+    /** outcomes of the SMT runs on the current proof that did not close their goal */
+    private final Map<SMTCommand.Outcome, Integer> failedSMTRuns =
+        new EnumMap<>(SMTCommand.Outcome.class);
 
     /**
      * Current key problem file that is attempted to be proven.
@@ -131,7 +138,8 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
          */
         assert keyProblemFile != null : "Unexcpected null pointer. Trying to"
             + " save a proof but no corresponding key problem file is " + "available.";
-        allProofsSuccessful &= saveProof(result2, (Proof) info.getProof(), keyProblemFile);
+        allProofsSuccessful &=
+            saveProof(result2, (Proof) info.getProof(), keyProblemFile, smtStatistics());
         /*
          * We "delete" the value of keyProblemFile at this point by assigning null to it. That way
          * we prevent KeY from saving another proof (that belongs to another key problem file) for a
@@ -211,7 +219,8 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
      * Makes the auto mode try SMT on every goal as soon as the strategy has no more rules for it,
      * and stop the whole run at the first goal SMT cannot close either.
      */
-    private static void enableEagerSMT(Proof proof) {
+    private void enableEagerSMT(Proof proof) {
+        failedSMTRuns.clear();
         StrategySettings ss = proof.getSettings().getStrategySettings();
         StrategyProperties props = ss.getActiveStrategyProperties();
         props.setProperty(StrategyProperties.STOPMODE_OPTIONS_KEY,
@@ -219,12 +228,35 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
         ss.setActiveStrategyProperties(props);
         ss.setStuckGoalCloser(goal -> {
             try {
-                return SMTCommand.tryCloseGoal(goal, "Z3", SMT_TIMEOUT_MS);
+                var result = SMTCommand.tryCloseGoal(goal, "Z3", SMT_TIMEOUT_MS);
+                if (result.app() == null) {
+                    failedSMTRuns.merge(result.outcome(), 1, Integer::sum);
+                }
+                return result.app();
             } catch (ScriptException e) {
                 LOGGER.error("SMT invocation failed", e);
+                failedSMTRuns.merge(SMTCommand.Outcome.ERROR, 1, Integer::sum);
                 return null;
             }
         });
+    }
+
+    /**
+     * Lines for the statistics CSV with the number of goals SMT could not close per outcome, e.g.
+     * "SMT timeout;1". Open goals SMT was never tried on (the run stops at the first goal that
+     * cannot be closed) are not included. Empty if {@code runSMTOnOpenGoals} is not set.
+     */
+    private String smtStatistics() {
+        StringBuilder sb = new StringBuilder();
+        if (runSMTOnOpenGoals) {
+            for (SMTCommand.Outcome outcome : SMTCommand.Outcome.values()) {
+                if (outcome != SMTCommand.Outcome.VALID) {
+                    sb.append("SMT ").append(outcome.name().toLowerCase(Locale.ROOT)).append(';')
+                            .append(failedSMTRuns.getOrDefault(outcome, 0)).append('\n');
+                }
+            }
+        }
+        return sb.toString();
     }
 
     @Override
@@ -464,9 +496,11 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
      * @param result the result
      * @param proof the proof
      * @param keyProblemFile the key problem file
+     * @param additionalStatistics lines appended to the proof statistics CSV
      * @return true, if successful
      */
-    public static boolean saveProof(Object result, Proof proof, Path keyProblemFile) {
+    public static boolean saveProof(Object result, Proof proof, Path keyProblemFile,
+            String additionalStatistics) {
         if (result instanceof Throwable) {
             throw new RuntimeException("Error in batchmode.", (Throwable) result);
         }
@@ -499,6 +533,7 @@ public class ConsoleUserInterfaceControl extends AbstractMediatorUserInterfaceCo
                 new BufferedWriter(
                     new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8))) {
                 writer.write(ShowProofStatistics.getCSVStatisticsMessage(proof));
+                writer.write(additionalStatistics);
             }
         } catch (IOException e) {
             LOGGER.error("Failed to write proof stats", e);

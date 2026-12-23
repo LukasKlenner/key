@@ -88,6 +88,13 @@ public class SMTSolverResult {
     }
 
 
+    /**
+     * @return whether the solver reported that it reached its own time limit
+     */
+    public boolean isTimeout() {
+        return timeout;
+    }
+
     public String toString() {
         return isValid.toString();
     }
