@@ -263,6 +263,8 @@ varexpId: // weigl, 2021-03-12: This will be later just an arbitrary identifier.
   | ISINSTRICTFP
   | IS_UNTRACED_METHOD
   | IS_UNTRACED_FIELD
+  | IS_LIBRARY_CODE
+  | IS_LIBRARY_METHOD
   | CATCH_COUNT
 ;
 
