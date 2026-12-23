@@ -83,17 +83,17 @@ public class ConstantExpressionEvaluator {
 
         @Override
         public Object visit(ArrayAccessExpr n, Void arg) {
-            return super.visit(n, arg);
+            throw new RuntimeException("unsupported expression");
         }
 
         @Override
         public Object visit(ArrayCreationExpr n, Void arg) {
-            return super.visit(n, arg);
+            throw new RuntimeException("unsupported expression");
         }
 
         @Override
         public Object visit(ArrayInitializerExpr n, Void arg) {
-            return super.visit(n, arg);
+            throw new RuntimeException("unsupported expression");
         }
 
         @Override
@@ -280,7 +280,7 @@ public class ConstantExpressionEvaluator {
 
         @Override
         public Object visit(MethodCallExpr n, Void arg) {
-            return super.visit(n, arg);
+            throw new RuntimeException("unsupported expression");
         }
 
         @Override
@@ -305,7 +305,7 @@ public class ConstantExpressionEvaluator {
 
         @Override
         public Object visit(ObjectCreationExpr n, Void arg) {
-            return super.visit(n, arg);
+            throw new RuntimeException("unsupported expression");
         }
 
         @Override
