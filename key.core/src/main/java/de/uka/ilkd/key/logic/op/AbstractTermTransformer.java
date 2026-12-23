@@ -12,6 +12,7 @@ import de.uka.ilkd.key.ldt.IntegerLDT;
 import de.uka.ilkd.key.logic.sort.SortImpl;
 import de.uka.ilkd.key.rule.metaconstruct.*;
 import de.uka.ilkd.key.rule.metaconstruct.arith.*;
+import de.uka.ilkd.key.rule.retracing.metaconstruct.TracedSwitchCondition;
 
 import org.key_project.logic.Name;
 import org.key_project.logic.Term;
@@ -101,6 +102,10 @@ public abstract class AbstractTermTransformer extends JAbstractSortedOperator
     /** Transformer producing condition for equality of observer terms */
     public static final AbstractTermTransformer OBSERVER_EQUALITY =
         new ObserverEqualityMetaConstruct();
+
+    /** Condition on the selector of a switch for jumping to the entry recorded in the trace */
+    public static final AbstractTermTransformer TRACED_SWITCH_CONDITION =
+        new TracedSwitchCondition();
 
     private static Sort[] createMetaSortArray(int arity) {
         Sort[] result = new Sort[arity];

@@ -99,8 +99,16 @@ public class RetracingState {
     }
 
     /**
+     * Returns whether the selector of the switch was null, based on the trace elements of the current rule application.
+     */
+    public boolean isCurrentSwitchSelectorNull() {
+        return traceElementsForCurrentRuleApp.head() instanceof TraceElement.If;
+    }
+
+    /**
      * Returns the index of the switch case that was taken, based on the trace elements of the current rule application.
-     * It skips the first trace element which represents the NPE check.
+     * It skips the first trace element which represents the NPE check. The number of cases as index means that no case
+     * matched and the switch has no default.
      */
     public int getCurrentSwitchCaseIndex() {
         ImmutableList<TraceElement> switchBits = traceElementsForCurrentRuleApp.tail();

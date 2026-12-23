@@ -16,6 +16,7 @@ import de.uka.ilkd.key.logic.label.TermLabel;
 import de.uka.ilkd.key.logic.label.TermLabelManager;
 import de.uka.ilkd.key.logic.label.TermLabelState;
 import de.uka.ilkd.key.logic.op.*;
+import de.uka.ilkd.key.logic.sort.ProgramSVSort;
 import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.rule.Taclet.TacletLabelHint;
 import de.uka.ilkd.key.rule.inst.ContextStatementBlockInstantiation;
@@ -278,6 +279,15 @@ public class SyntacticalReplaceVisitor implements DefaultVisitor {
         return op;
     }
 
+    /**
+     * Lists and switch statements cannot be converted to a term. Their schema variables are kept, a
+     * term transformer that has them as argument looks up the instantiation itself.
+     */
+    private static boolean hasTermInstantiation(SchemaVariable sv) {
+        return !(sv instanceof ProgramSV psv)
+                || !psv.isListSV() && psv.sort() != ProgramSVSort.SIMPLESWITCH;
+    }
+
     private Operator instantiateOperator(Operator p_operatorToBeInstantiated, JavaBlock jb) {
         Operator instantiatedOp = p_operatorToBeInstantiated;
         if (p_operatorToBeInstantiated instanceof ParametricFunctionInstance pfi) {
@@ -287,7 +297,7 @@ public class SyntacticalReplaceVisitor implements DefaultVisitor {
         } else if (p_operatorToBeInstantiated instanceof JModality mod) {
             instantiatedOp = instantiateModality(mod, jb);
         } else if (p_operatorToBeInstantiated instanceof SchemaVariable opAsSV) {
-            if (!(p_operatorToBeInstantiated instanceof ProgramSV opAsPSV) || !opAsPSV.isListSV()) {
+            if (hasTermInstantiation(opAsSV)) {
                 instantiatedOp = svInst.getInstantiation(opAsSV);
             }
         }
@@ -333,7 +343,7 @@ public class SyntacticalReplaceVisitor implements DefaultVisitor {
         final Operator visitedOp = visited.op();
         if (visitedOp instanceof SchemaVariable visitedSV && visitedOp.arity() == 0
                 && svInst.isInstantiated(visitedSV)
-                && (!(visitedOp instanceof ProgramSV visitedAsPSV && visitedAsPSV.isListSV()))) {
+                && hasTermInstantiation(visitedSV)) {
             final JTerm newTerm = toTerm(
                 svInst.getTermInstantiation(visitedSV, services));
             final JTerm labeledTerm = TermLabelManager.label(services, termLabelState,
@@ -461,7 +471,7 @@ public class SyntacticalReplaceVisitor implements DefaultVisitor {
     public void subtreeLeft(Term subtreeRoot) {
         tacletTermStack.pop();
         if (subtreeRoot.op() instanceof TermTransformer mop) {
-            final JTerm newTerm = mop.transform((JTerm) subStack.pop(), svInst, services);
+            final JTerm newTerm = mop.transform((JTerm) subStack.pop(), svInst, services, goal);
             final JTerm labeledTerm = TermLabelManager.label(services, termLabelState,
                 applicationPosInOccurrence, rule, ruleApp, goal, labelHint, (JTerm) subtreeRoot,
                 newTerm);

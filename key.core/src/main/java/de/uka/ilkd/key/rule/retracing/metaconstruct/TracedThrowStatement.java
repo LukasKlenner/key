@@ -1,6 +1,8 @@
 package de.uka.ilkd.key.rule.retracing.metaconstruct;
 
 import de.uka.ilkd.key.java.KeYJavaASTFactory;
+import de.uka.ilkd.key.java.Services;
+import de.uka.ilkd.key.java.ast.abstraction.KeYJavaType;
 import de.uka.ilkd.key.java.ast.ProgramElement;
 import de.uka.ilkd.key.java.ast.Statement;
 import de.uka.ilkd.key.java.ast.StatementBlock;
@@ -89,7 +91,8 @@ public class TracedThrowStatement extends ProgramTransformer {
         ParameterDeclaration catchParam = catchCase.getParameterDeclaration();
         VariableSpecification exceptionVarSpec = catchParam.getVariableSpecification();
         LocalVariableDeclaration exceptionDecl = new LocalVariableDeclaration(catchParam.getTypeReference(), catchParam.getVariableSpecification());
-        Assignment<?> exceptionAssignment = KeYJavaASTFactory.assign((Expression) exceptionVarSpec.getProgramVariable(), throwExpr);
+        Assignment<?> exceptionAssignment = KeYJavaASTFactory.assign((Expression) exceptionVarSpec.getProgramVariable(),
+            castToCaughtType(throwExpr, catchParam.getTypeReference().getKeYJavaType(), goal, svInst));
 
         ImmutableList<ProgramElement> replacement = ImmutableList.of(exceptionDecl, exceptionAssignment, catchBody);
 
@@ -97,6 +100,20 @@ public class TracedThrowStatement extends ProgramTransformer {
         replacement = replacement.append(getFinallyBlock(svInst));
 
         return replacement.toArray(ProgramElement.class);
+    }
+
+    /**
+     * The static type of the exception can be more general than the type of the catch clause. The cast cannot fail and
+     * is not traced, which is marked by a passive expression (see catch_cast_unchecked in retracingRules.key).
+     */
+    private static Expression castToCaughtType(Expression exception, KeYJavaType caughtType, Goal goal,
+            SVInstantiations svInst) {
+        Services services = goal.proof().getServices();
+        KeYJavaType staticType = exception.getKeYJavaType(services, svInst.getExecutionContext());
+        if (staticType.getSort().extendsTrans(caughtType.getSort())) {
+            return exception;
+        }
+        return KeYJavaASTFactory.passiveExpression(KeYJavaASTFactory.cast(exception, caughtType));
     }
 
     private ImmutableList<ProgramElement> getFinallyBlock(SVInstantiations svInst) {
