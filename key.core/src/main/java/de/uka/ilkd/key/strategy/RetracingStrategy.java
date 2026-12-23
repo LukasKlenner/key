@@ -7,6 +7,7 @@ import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.proof.Proof;
 import de.uka.ilkd.key.rule.BuiltInRule;
 import de.uka.ilkd.key.rule.retracing.TraceSplitRule;
+import de.uka.ilkd.key.rule.retracing.UntracedContractRule;
 import de.uka.ilkd.key.strategy.feature.RuleSetDispatchFeature;
 
 import org.key_project.logic.Name;
@@ -21,7 +22,7 @@ import org.key_project.prover.strategy.costbased.feature.Feature;
 import org.jspecify.annotations.NonNull;
 
 /// Component strategy for retracing proofs. It applies the [TraceSplitRule] before any other rule, as retracing
-/// rules can only be applied to a single trace.
+/// rules can only be applied to a single trace. It also applies the [UntracedContractRule].
 public class RetracingStrategy extends AbstractFeatureStrategy implements ComponentStrategy {
     public static final Name NAME = new Name("Retracing Strategy");
 
@@ -30,10 +31,15 @@ public class RetracingStrategy extends AbstractFeatureStrategy implements Compon
      */
     private static final long TRACE_SPLIT = Long.MIN_VALUE;
 
+    /** Use the contract of a method without a body before the (useless) attempt to expand it. */
+    private static final long UNTRACED_CONTRACT = 0;
+
     /// Empty, as this strategy is not responsible for any rule set. Required by [ModularJavaDLStrategy].
     private final RuleSetDispatchFeature costComputationDispatcher = new RuleSetDispatchFeature();
 
     private final Feature traceSplitF = longConst(TRACE_SPLIT);
+
+    private final Feature untracedContractF = longConst(UNTRACED_CONTRACT);
 
     private final boolean stopAtFirstNonCloseableGoal;
 
@@ -51,7 +57,7 @@ public class RetracingStrategy extends AbstractFeatureStrategy implements Compon
 
     @Override
     public boolean isResponsibleFor(BuiltInRule rule) {
-        return rule instanceof TraceSplitRule;
+        return rule instanceof TraceSplitRule || rule instanceof UntracedContractRule;
     }
 
     @Override
@@ -59,11 +65,11 @@ public class RetracingStrategy extends AbstractFeatureStrategy implements Compon
         return stopAtFirstNonCloseableGoal;
     }
 
-    /// Re-checks the applicability of the [TraceSplitRule], as [BuiltInRuleAppContainer] only checks that the
-    /// formula still exists. Otherwise, the goals created by a split would inherit the app and split once more.
+    /// Re-checks the applicability of the rules, as [BuiltInRuleAppContainer] only checks that the
+    /// formula still exists. Otherwise, the goals created by a [TraceSplitRule] would inherit the app and split once more.
     @Override
     public boolean isApprovedApp(RuleApp app, PosInOccurrence pio, Goal goal) {
-        return TraceSplitRule.INSTANCE.isApplicable(goal, pio);
+        return ((BuiltInRule) app.rule()).isApplicable(goal, pio);
     }
 
     @Override
@@ -80,7 +86,8 @@ public class RetracingStrategy extends AbstractFeatureStrategy implements Compon
     @Override
     public <Goal extends ProofGoal<@NonNull Goal>> RuleAppCost computeCost(RuleApp app,
             PosInOccurrence pos, Goal goal, MutableState mState) {
-        return traceSplitF.computeCost(app, pos, goal, mState);
+        Feature cost = app.rule() instanceof UntracedContractRule ? untracedContractF : traceSplitF;
+        return cost.computeCost(app, pos, goal, mState);
     }
 
     @Override

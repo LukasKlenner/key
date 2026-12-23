@@ -9,14 +9,16 @@ import de.uka.ilkd.key.java.ast.reference.MethodName;
 import de.uka.ilkd.key.java.ast.reference.MethodReference;
 import de.uka.ilkd.key.java.ast.reference.ReferencePrefix;
 import de.uka.ilkd.key.logic.op.IProgramMethod;
+import de.uka.ilkd.key.logic.op.ProgramMethod;
 import de.uka.ilkd.key.rule.VariableConditionAdapter;
 import de.uka.ilkd.key.rule.inst.SVInstantiations;
+import de.uka.ilkd.key.util.KeYTypeUtil;
 
 import org.key_project.logic.SyntaxElement;
 import org.key_project.logic.op.sv.SchemaVariable;
 import org.key_project.util.collection.ImmutableArray;
 
-public final class IsUntracedMethodCondition extends VariableConditionAdapter {
+public class IsUntracedMethodCondition extends VariableConditionAdapter {
 
     private final boolean negation;
     private final SchemaVariable receiver;
@@ -65,7 +67,7 @@ public final class IsUntracedMethodCondition extends VariableConditionAdapter {
             // if an explicit execution context is given, check if its method context is an internal method
             // This is used for return statements, that are also traced in static and private methods
             ExecutionContext ec = svInst.getInstantiation(executionContext);
-            return negation ^ isInternalMethod(ec.getMethodContext());
+            return negation ^ holdsForContext(ec);
         }
 
         ExecutionContext ec = svInst.getContextInstantiation().activeStatementContext();
@@ -105,17 +107,51 @@ public final class IsUntracedMethodCondition extends VariableConditionAdapter {
         if (method == null) {
             return false;
         }
-        return negation ^ isUntracedMethod(method);
+        return negation ^ holdsForCall(method, services);
     }
 
     @Override
     public String toString() {
-        return (negation ? "\\not " : "") + "\\isUntracedMethod(" +
+        if (executionContext != null) {
+            return (negation ? "\\not " : "") + conditionName() + "(" + executionContext + ")";
+        }
+        return (negation ? "\\not " : "") + conditionName() + "(" +
                 (receiver != null ? receiver + ", " : "") + methodBody + ", " + args + ")";
     }
 
-    private static boolean isUntracedMethod(IProgramMethod method) {
-        return isInternalMethod(method) || method.isStatic() || method.isPrivate();
+    protected String conditionName() {
+        return "\\isUntracedMethod";
+    }
+
+    /** Whether the return from the method of the given context is not recorded. */
+    protected boolean holdsForContext(ExecutionContext context) {
+        return isInternalMethod(context.getMethodContext()) || IsLibraryCodeCondition.isLibraryCode(context);
+    }
+
+    /** Whether nothing is recorded for a call of the given method. */
+    protected boolean holdsForCall(IProgramMethod method, Services services) {
+        return isInternalMethod(method) || method.isStatic() || method.isPrivate()
+                // with a receiver, its null check is recorded: see \isLibraryMethod
+                || receiver == null && callsLibraryMethod(method, services);
+    }
+
+    /** Whether the method is a library method that is not overridden in the traced program. */
+    static boolean callsLibraryMethod(IProgramMethod method, Services services) {
+        if (!IsLibraryCodeCondition.isLibraryMethod(method)) {
+            return false;
+        }
+        for (KeYJavaType type : services.getJavaInfo().getAllSubtypes(method.getContainerType())) {
+            if (KeYTypeUtil.isLibraryClass(type)) {
+                continue;
+            }
+            for (ProgramMethod other : services.getJavaInfo().getAllProgramMethodsLocallyDeclared(type)) {
+                if (other.getName().equals(method.getName())
+                        && other.getParameterDeclarationCount() == method.getParameterDeclarationCount()) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static boolean isInternalMethod(IProgramMethod method) {

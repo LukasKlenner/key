@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 package de.uka.ilkd.key.proof.init;
 
+import java.nio.file.Path;
 import java.util.*;
 
 import de.uka.ilkd.key.java.Services;
@@ -95,6 +96,10 @@ public class InitConfig {
     private KeyAst.@Nullable Declarations header;
 
     private RetracingState retracingState;
+
+    /** The files {@link #retracingState} was loaded from, needed to save the proof. */
+    private @Nullable Path traceFile;
+    private @Nullable Path traceFunctionDB;
 
 
     // -------------------------------------------------------------------------
@@ -468,6 +473,8 @@ public class InitConfig {
         ic.fileRepo = fileRepo; // TODO: copy instead? delete via dispose method?
         ic.defaultsComputed = defaultsComputed;
         ic.retracingState = retracingState;
+        ic.traceFile = traceFile;
+        ic.traceFunctionDB = traceFunctionDB;
         return ic;
     }
 
@@ -549,7 +556,18 @@ public class InitConfig {
         return retracingState;
     }
 
-    public void setTracingState(RetracingState retracingState) {
+    public void setTracingState(RetracingState retracingState, Path traceFile,
+            Path traceFunctionDB) {
         this.retracingState = retracingState;
+        this.traceFile = traceFile;
+        this.traceFunctionDB = traceFunctionDB;
+    }
+
+    public @Nullable Path getTraceFile() {
+        return traceFile;
+    }
+
+    public @Nullable Path getTraceFunctionDB() {
+        return traceFunctionDB;
     }
 }

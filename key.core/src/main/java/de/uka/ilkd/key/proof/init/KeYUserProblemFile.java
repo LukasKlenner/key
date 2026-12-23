@@ -27,6 +27,7 @@ import de.uka.ilkd.key.proof.retracing.RetracingState;
 import de.uka.ilkd.key.proof.retracing.TraceElement;
 import de.uka.ilkd.key.proof.retracing.TraceTree;
 import de.uka.ilkd.key.rule.Taclet;
+import de.uka.ilkd.key.rule.retracing.LibraryCodeTaclets;
 import de.uka.ilkd.key.rule.retracing.RetracingTaclet;
 import de.uka.ilkd.key.settings.Configuration;
 import de.uka.ilkd.key.settings.ProofSettings;
@@ -158,7 +159,8 @@ public final class KeYUserProblemFile extends KeYFile implements ProofOblInput {
             var functionDatabase = new FunctionDatabase(functionMap);
             var tracingState =
                 new RetracingState(TraceTree.ofAll(traces), computeRetracingLookahead(), functionDatabase);
-            initConfig.setTracingState(tracingState);
+            initConfig.setTracingState(tracingState, traceFilePath.toAbsolutePath(), funcDBPath.toAbsolutePath());
+            initConfig.addTaclets(LibraryCodeTaclets.create(initConfig));
         } catch (IOException e) {
             throw new ProofInputException("Failed to load trace files", e);
         }

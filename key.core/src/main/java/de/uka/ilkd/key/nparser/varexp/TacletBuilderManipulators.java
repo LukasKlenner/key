@@ -17,6 +17,8 @@ import de.uka.ilkd.key.logic.op.ProgramSV;
 import de.uka.ilkd.key.logic.sort.GenericSort;
 import de.uka.ilkd.key.rule.conditions.*;
 import de.uka.ilkd.key.rule.retracing.conditions.CatchCountCondition;
+import de.uka.ilkd.key.rule.retracing.conditions.IsLibraryCodeCondition;
+import de.uka.ilkd.key.rule.retracing.conditions.IsLibraryMethodCondition;
 import de.uka.ilkd.key.rule.retracing.conditions.IsUntracedFieldCondition;
 import de.uka.ilkd.key.rule.retracing.conditions.IsUntracedMethodCondition;
 import de.uka.ilkd.key.rule.tacletbuilder.TacletBuilder;
@@ -386,6 +388,15 @@ public class TacletBuilderManipulators {
     public static final AbstractConditionBuilder IS_UNTRACED_FIELD =
             new ConstructorBasedBuilder("isUntracedField", IsUntracedFieldCondition.class, SV);
 
+    public static final AbstractConditionBuilder IS_LIBRARY_CODE =
+            new ConstructorBasedBuilder("isLibraryCode", IsLibraryCodeCondition.class);
+
+    public static final AbstractConditionBuilder IS_LIBRARY_METHOD_1 =
+            new ConstructorBasedBuilder("isLibraryMethod", IsLibraryMethodCondition.class, SV);
+
+    public static final AbstractConditionBuilder IS_LIBRARY_METHOD_3 =
+            new ConstructorBasedBuilder("isLibraryMethod", IsLibraryMethodCondition.class, SV, SV, SV);
+
     public static final AbstractConditionBuilder CATCH_COUNT =
             new ConstructorBasedBuilder("catchCount", CatchCountCondition.class, SV, SV);
 
@@ -403,7 +414,7 @@ public class TacletBuilderManipulators {
             META_DISJOINT,
             IS_OBSERVER, CONSTANT, HAS_SORT, LABEL, NEW_LABEL, HAS_ELEM_SORT, IS_IN_STRICTFP,
                 IS_UNTRACED_METHOD_1, IS_UNTRACED_METHOD_2, IS_UNTRACED_METHOD_3,
-            IS_UNTRACED_FIELD, CATCH_COUNT);
+            IS_UNTRACED_FIELD, IS_LIBRARY_CODE, IS_LIBRARY_METHOD_1, IS_LIBRARY_METHOD_3, CATCH_COUNT);
         register(STORE_TERM_IN, STORE_STMT_IN, HAS_INVARIANT, GET_INVARIANT, GET_FREE_INVARIANT,
             GET_VARIANT, IS_LABELED);
         loadWithServiceLoader();

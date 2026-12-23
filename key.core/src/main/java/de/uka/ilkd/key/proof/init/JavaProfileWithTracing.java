@@ -1,10 +1,14 @@
 package de.uka.ilkd.key.proof.init;
 
+import de.uka.ilkd.key.proof.mgt.ComplexRuleJustificationBySpec;
+import de.uka.ilkd.key.proof.mgt.RuleJustification;
 import de.uka.ilkd.key.rule.BuiltInRule;
 import de.uka.ilkd.key.rule.LoopApplyHeadRule;
 import de.uka.ilkd.key.rule.LoopScopeInvariantRule;
+import de.uka.ilkd.key.rule.Rule;
 import de.uka.ilkd.key.rule.WhileInvariantRule;
 import de.uka.ilkd.key.rule.retracing.TraceSplitRule;
+import de.uka.ilkd.key.rule.retracing.UntracedContractRule;
 import de.uka.ilkd.key.strategy.ModularJavaDLStrategyFactory;
 import de.uka.ilkd.key.strategy.RetracingStrategyFactory;
 import de.uka.ilkd.key.strategy.StrategyFactory;
@@ -80,9 +84,15 @@ public class JavaProfileWithTracing extends JavaProfile {
                 .removeFirst(WhileInvariantRule.INSTANCE)
                 .removeFirst(LoopScopeInvariantRule.INSTANCE)
                 .removeFirst(LoopApplyHeadRule.INSTANCE)
-                .prepend(TraceSplitRule.INSTANCE);
+                .prepend(TraceSplitRule.INSTANCE)
+                .prepend(UntracedContractRule.INSTANCE);
 
         return builtInRules;
+    }
+
+    @Override
+    public RuleJustification getJustification(Rule r) {
+        return r == UntracedContractRule.INSTANCE ? new ComplexRuleJustificationBySpec() : super.getJustification(r);
     }
 
 }

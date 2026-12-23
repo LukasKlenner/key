@@ -232,6 +232,14 @@ IS_UNTRACED_FIELD
    : '\\isUntracedField'
    ;
 
+IS_LIBRARY_CODE
+   : '\\isLibraryCode'
+   ;
+
+IS_LIBRARY_METHOD
+   : '\\isLibraryMethod'
+   ;
+
 HAS_ELEMENTARY_SORT
    : '\\hasElementarySort'
    ;

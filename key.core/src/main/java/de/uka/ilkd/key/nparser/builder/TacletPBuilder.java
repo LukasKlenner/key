@@ -34,6 +34,7 @@ import de.uka.ilkd.key.rule.NoFindTaclet;
 import de.uka.ilkd.key.rule.RewriteTaclet;
 import de.uka.ilkd.key.rule.Taclet;
 import de.uka.ilkd.key.rule.conditions.TypeResolver;
+import de.uka.ilkd.key.rule.retracing.conditions.IsLibraryCodeCondition;
 import de.uka.ilkd.key.rule.retracing.tacletbuilder.RetracingAntecTacletBuilder;
 import de.uka.ilkd.key.rule.retracing.tacletbuilder.RetracingSuccTacletBuilder;
 import de.uka.ilkd.key.rule.retracing.tacletbuilder.RetracingTacletBuilder;
@@ -285,6 +286,10 @@ public class TacletPBuilder extends ExpressionBuilder {
         }
 
         TacletBuilder<?> b = createTacletBuilderFor(find, tracePattern, applicationRestriction, ctx);
+        if (tracePattern != null) {
+            // library code is not traced, so the next trace element belongs to its caller
+            b.addVariableCondition(new IsLibraryCodeCondition(true));
+        }
         currentTBuilder.push(b);
         b.setAssumesSequent(assumesSeq);
         b.setName(new Name(name));

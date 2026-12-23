@@ -26,6 +26,7 @@ import de.uka.ilkd.key.proof.NameRecorder;
 import de.uka.ilkd.key.proof.Node;
 import de.uka.ilkd.key.proof.Proof;
 import de.uka.ilkd.key.proof.init.IPersistablePO;
+import de.uka.ilkd.key.proof.init.InitConfig;
 import de.uka.ilkd.key.proof.init.Profile;
 import de.uka.ilkd.key.proof.init.ProofOblInput;
 import de.uka.ilkd.key.proof.io.IProofFileParser.ProofElementID;
@@ -269,6 +270,15 @@ public class OutputStreamProofSaver {
                         safePathRelativeTo(includedFile, basePath));
                 }
             }
+        }
+
+        // without the traces, retracing rules cannot be replayed
+        InitConfig initConfig = proof.getInitConfig();
+        if (initConfig.getTraceFile() != null) {
+            out.printf("\\traceFile \"%s\";\n",
+                safePathRelativeTo(initConfig.getTraceFile(), basePath));
+            out.printf("\\traceFunctionDB \"%s\";\n",
+                safePathRelativeTo(initConfig.getTraceFunctionDB(), basePath));
         }
         return sw + "\n";
     }
